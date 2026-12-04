@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TSU Seller Ops (prototype, sample data)</title>
+<style>
+:root{--bg:#0e1726;--panel:#15233a;--line:#243552;--ink:#e8eef8;--mute:#8da0bd;--acc:#2ad1b6;--warn:#f2b84b;--bad:#ef6b6b;--ok:#4cd08a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;display:flex;min-height:100vh}
+nav{width:210px;background:#0a1220;border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;height:100vh;flex:none}
+.brand{font-weight:700;font-size:16px;padding:4px 10px 14px}.brand small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--mute);padding:9px 10px;border-radius:7px;cursor:pointer;font:inherit}
+nav button:hover{background:var(--panel);color:var(--ink)}nav button.on{background:var(--panel);color:var(--acc);font-weight:600}
+main{flex:1;padding:22px 26px;max-width:1200px}h1{margin:0 0 4px;font-size:22px}.sub{color:var(--mute);margin-bottom:18px}
+.banner{background:#2a2410;border:1px solid #5b4b17;color:var(--warn);padding:7px 12px;border-radius:7px;margin-bottom:16px;font-size:12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:24px;margin-top:2px}.kpi span{color:var(--mute);font-size:12px}.up{color:var(--ok)}.dn{color:var(--bad)}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500;font-size:12px;background:#112038}tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;border:1px solid var(--line)}
+.p-whatnot{color:#c9a4ff;border-color:#4a3a73}.p-tiktok_shop{color:#ff8fb1;border-color:#733a50}.p-ebay{color:#7fb7ff;border-color:#2f4f7a}.p-etsy{color:#ffb27a;border-color:#7a4a2a}.p-in_person{color:var(--mute)}
+.s-paid,.s-live,.s-in_stock,.s-active{color:var(--ok)}.s-shipped,.s-listed{color:var(--acc)}.s-pending,.s-draft,.s-needs_reauth{color:var(--warn)}.s-returned,.s-refunded{color:var(--bad)}
+.bar{height:8px;background:#0b1424;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}input,select{background:#0b1424;border:1px solid var(--line);color:var(--ink);padding:7px 10px;border-radius:7px;font:inherit}
+.btn{background:var(--acc);color:#04201b;border:0;padding:8px 14px;border-radius:7px;font-weight:600;cursor:pointer}.btn.g{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:12px}@media(max-width:900px){.two{grid-template-columns:1fr}nav{width:64px}nav button{font-size:0}}
+.spark{display:flex;align-items:flex-end;gap:5px;height:90px}.spark i{flex:1;background:var(--acc);border-radius:3px 3px 0 0;opacity:.85}.spark i:hover{opacity:1}
+.mono{font-variant-numeric:tabular-nums}.tag{color:var(--mute);font-size:12px}
+</style></head><body>
+<nav><div class="brand">Seller Ops<small>TSU, prototype</small></div><div id="nav"></div></nav>
+<main><div class="banner">Prototype with sample data. Nothing here is real or saved. Look and layout only.</div><div id="view"></div></main>
+<script>
+const $=s=>document.querySelector(s),usd=c=>(c<0?'-':'')+'$'+(Math.abs(c)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const D={
+platforms:[{id:1,p:'whatnot',h:'@sample_breaks',st:'active',mode:'bridge',sync:'live'},{id:2,p:'tiktok_shop',h:'@sample.tt',st:'active',mode:'api',sync:'12 min ago'},{id:3,p:'ebay',h:'sample_ebay',st:'active',mode:'api',sync:'1 hr ago'},{id:4,p:'etsy',h:'SampleShop',st:'needs_reauth',mode:'api',sync:'3 days ago'},{id:5,p:'in_person',h:'Card shows',st:'active',mode:'manual',sync:'n/a'}],
+vendors:['Hobby Wholesale Co','Case Break Dist.','Local Card Shop','Estate Lots LLC'],
+items:[
+['SKU-1001','2024 Prizm Hobby Box',4,6200,0,'listed'],['SKU-1002','Topps Chrome Blaster',12,2400,3,'in_stock'],['SKU-1003','PSA 9 Judge RC',1,18000,2,'listed'],
+['SKU-1004','Pokemon ETB Lot (6)',2,15500,1,'in_stock'],['SKU-1005','Vintage Jordan Insert',1,9000,3,'sold'],['SKU-1006','Bowman Draft Jumbo',6,9800,0,'listed'],['SKU-1007','Penny Sleeve Pack (500)',40,300,1,'in_stock']],
+orders:[
+['A-2041','whatnot','buyer_mike22',12800,1280,0,6200,'paid','Show: Friday Break #14'],['A-2040','tiktok_shop','card.fan',4500,540,499,2400,'shipped',''],
+['A-2039','ebay','vaultcollector',21000,2775,0,18000,'shipped',''],['A-2038','whatnot','buyer_mike22',9600,960,0,4900,'paid','Show: Friday Break #14'],
+['A-2037','in_person','Walk-up',6000,0,0,3000,'delivered','Card show'],['A-2036','tiktok_shop','pokefan88',3200,384,399,1500,'returned',''],['A-2035','whatnot','slabking',31000,3100,0,22000,'delivered','Show: Sunday Slabs']],
+buyers:[['buyer_mike22','whatnot',2,22400,'Repeat'],['slabking','whatnot',5,141000,'Repeat, VIP'],['card.fan','tiktok_shop',1,4500,'New'],['vaultcollector','ebay',3,61000,'Repeat']],
+expenses:[['2026-12-01','Shipping supplies',4200,'Local Card Shop'],['2026-11-28','Platform ads',8000,'TikTok'],['2026-11-25','Storage and cases',6500,'Hobby Wholesale Co'],['2026-11-20','Software',2900,'TSU']],
+mo:[42,55,48,70,64,88,76]};
+const orderProfit=o=>o[3]-o[4]-o[5]-o[6];
+const views={
+dashboard(){const g=D.orders.reduce((a,o)=>a+o[3],0),f=D.orders.reduce((a,o)=>a+o[4],0),p=D.orders.reduce((a,o)=>a+(o[7]=='returned'?0:orderProfit(o)),0),ex=D.expenses.reduce((a,e)=>a+e[2],0);
+const by={};D.orders.forEach(o=>by[o[1]]=(by[o[1]]||0)+o[3]);const mx=Math.max(...Object.values(by));
+return `<h1>Dashboard</h1><div class="sub">Last 30 days, all platforms</div>
+<div class="grid"><div class="card kpi"><span>Gross sales</span><b class="mono">${usd(g)}</b><span class="up">+18% vs prior</span></div><div class="card kpi"><span>Platform fees</span><b class="mono">${usd(f)}</b></div><div class="card kpi"><span>Profit after cost, fees, shipping</span><b class="mono">${usd(p)}</b></div><div class="card kpi"><span>Expenses</span><b class="mono">${usd(ex)}</b></div><div class="card kpi"><span>Net after expenses</span><b class="mono ${p-ex>0?'up':'dn'}">${usd(p-ex)}</b></div></div>
+<div class="two"><div class="card"><b>Sales by platform</b><br><br>${Object.entries(by).map(([k,v])=>`<div class="row" style="margin-bottom:8px"><span class="pill p-${k}" style="width:100px">${k}</span><div class="bar" style="flex:1"><i style="width:${v/mx*100}%"></i></div><span class="mono">${usd(v)}</span></div>`).join('')}
+<br><b>Weekly sales</b><div class="spark">${D.mo.map(v=>`<i title="${v}" style="height:${v}%"></i>`).join('')}</div></div>
+<div class="card"><b>Needs attention</b><br><br>${D.platforms.filter(p=>p.st!='active').map(p=>`<div>Reconnect ${p.p} <span class="tag">(${p.h})</span></div>`).join('')}<div>${D.items.filter(i=>i[2]<=2&&i[5]!='sold').length} items low on stock</div><div>1 return to process (A-2036)</div><div>2 orders ready to ship</div></div></div>`},
+orders(){return `<h1>Orders</h1><div class="sub">Every platform in one list, with real profit per order</div><div class="row"><select><option>All platforms</option>${D.platforms.map(p=>`<option>${p.p}</option>`)}</select><button class="btn g" onclick="csv()">Export CSV for accountant</button></div>
+<table><tr><th>Order</th><th>Platform</th><th>Buyer</th><th>Gross</th><th>Fees</th><th>Cost</th><th>Profit</th><th>Status</th><th>Source</th></tr>${D.orders.map(o=>`<tr><td>${o[0]}</td><td><span class="pill p-${o[1]}">${o[1]}</span></td><td>${o[2]}</td><td class="mono">${usd(o[3])}</td><td class="mono">${usd(o[4])}</td><td class="mono">${usd(o[6])}</td><td class="mono ${orderProfit(o)>0?'up':'dn'}">${usd(orderProfit(o))}</td><td class="s-${o[7]}">${o[7]}</td><td class="tag">${o[8]||''}</td></tr>`).join('')}</table>`},
+inventory(){return `<h1>Inventory</h1><div class="sub">Stock decrements automatically when an order lands</div><table><tr><th>SKU</th><th>Item</th><th>Qty</th><th>Unit cost</th><th>Vendor</th><th>Status</th></tr>${D.items.map(i=>`<tr><td>${i[0]}</td><td>${i[1]}</td><td class="${i[2]<=2?'dn':''}">${i[2]}</td><td class="mono">${usd(i[3])}</td><td>${D.vendors[i[4]]}</td><td class="s-${i[5]}">${i[5]}</td></tr>`).join('')}</table>`},
+listings(){const cols=['whatnot','tiktok_shop','ebay','etsy'];const st={0:['live','live','draft','-'],1:['-','live','-','-'],2:['-','-','live','-'],3:['draft','-','-','-'],5:['live','live','live','-']};
+return `<h1>Listings</h1><div class="sub">One item, every platform, one status grid. Sold on one, ended on the rest.</div><table><tr><th>Item</th>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>${D.items.map((i,n)=>`<tr><td>${i[1]}</td>${(st[n]||['-','-','-','-']).map(s=>`<td class="s-${s}">${s}</td>`).join('')}</tr>`).join('')}</table>`},
+buyers(){return `<h1>Buyers</h1><div class="sub">Repeat buyers across platforms, by lifetime spend</div><table><tr><th>Buyer</th><th>Platform</th><th>Orders</th><th>Lifetime spend</th><th>Tag</th></tr>${D.buyers.map(b=>`<tr><td>${b[0]}</td><td><span class="pill p-${b[1]}">${b[1]}</span></td><td>${b[2]}</td><td class="mono">${usd(b[3])}</td><td>${b[4]}</td></tr>`).join('')}</table>`},
+vendors(){return `<h1>Vendors</h1><div class="sub">Who you buy from, what you spent, what it earned</div><table><tr><th>Vendor</th><th>Spent</th><th>Items sold</th><th>Margin</th></tr>${D.vendors.map((v,i)=>`<tr><td>${v}</td><td class="mono">${usd([420000,310000,95000,180000][i])}</td><td>${[34,21,12,9][i]}</td><td class="up">${[31,24,38,19][i]}%</td></tr>`).join('')}</table>`},
+expenses(){return `<h1>Expenses</h1><div class="sub">Everything outside item cost, tied to the books</div><table><tr><th>Date</th><th>Category</th><th>Amount</th><th>Vendor</th></tr>${D.expenses.map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td class="mono">${usd(e[2])}</td><td>${e[3]}</td></tr>`).join('')}</table>`},
+platforms(){return `<h1>Platforms</h1><div class="sub">Connections and sync health</div><table><tr><th>Platform</th><th>Account</th><th>How it syncs</th><th>Last sync</th><th>Status</th></tr>${D.platforms.map(p=>`<tr><td><span class="pill p-${p.p}">${p.p}</span></td><td>${p.h}</td><td>${p.mode}</td><td>${p.sync}</td><td class="s-${p.st}">${p.st.replace('_',' ')}</td></tr>`).join('')}</table><br><div class="card"><b>Margin calculator</b><div class="row" style="margin-top:8px">Sell price $<input id="mp" type="number" value="50" style="width:80px"> Cost $<input id="mc" type="number" value="20" style="width:80px"> Fee %<input id="mf" type="number" value="13" style="width:70px"> Ship $<input id="ms" type="number" value="5" style="width:70px"><b id="mo"></b></div></div>`}};
+function csv(){const r=[['order','platform','buyer','gross','fees','cost','profit','status']].concat(D.orders.map(o=>[o[0],o[1],o[2],o[3]/100,o[4]/100,o[6]/100,orderProfit(o)/100,o[7]]));const b=new Blob([r.map(x=>x.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='orders-sample.csv';a.click()}
+function show(k){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==k));$('#view').innerHTML=views[k]();
+const mp=$('#mp');if(mp){const f=()=>{const s=+$('#mp').value,c=+$('#mc').value,fe=+$('#mf').value/100,sh=+$('#ms').value,p=s-c-s*fe-sh;$('#mo').innerHTML=` &nbsp; Profit $${p.toFixed(2)} (${(p/s*100).toFixed(0)}% margin)`};document.querySelectorAll('#view input').forEach(i=>i.oninput=f);f()}}
+$('#nav').innerHTML=Object.keys(views).map(k=>`<button data-k="${k}" onclick="show('${k}')">${k[0].toUpperCase()+k.slice(1)}</button>`).join('');show('dashboard');
+</script></body></html>

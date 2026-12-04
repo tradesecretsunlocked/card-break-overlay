@@ -2258,24 +2258,27 @@ let sse = null;        // primary channel (sales, resets, etc)
 let sseScores = null;  // scores channel (sports)
 
 
+/* ===== Bridge identity (TSU Overlay Standard sec 8), fixed 2026-12-03 =====
+   The constants below ARE the deployment. Before this fix the bridge URL and
+   key lived only in localStorage, so this source kept the retired per-client
+   bridge (tsu-bridge-wcb.onrender.com) and never sent a key, and the shared
+   bridge answers a keyless /stream with "Missing bridge key". Result: no
+   automation on the Sports Break board, two CORS errors every 3 s in OBS.
+   ?bridge= and ?key= are TEST OVERRIDES for the current load only; they are
+   never written to localStorage, because a stale key silently repoints the
+   board. Old saved values are purged on load. */
+const BRIDGE_BASE        = "https://bridge.tradesecretsunlocked.com";
+const BRIDGE_KEY_DEFAULT = "becbe090-0aca-419b-a77e-71dcf418d96f"; // Wizards Trading Cards
+try { localStorage.removeItem(LS.BRIDGE); localStorage.removeItem(LS.KEY); } catch(_) {}
+
     function getBridgeUrl() {
   const q = new URLSearchParams(location.search).get("bridge");
-  if (q) {
-    const cleaned = q.replace(/\/$/, "");
-    localStorage.setItem(LS.BRIDGE, cleaned);
-    return cleaned;
-  }
-  const saved = localStorage.getItem(LS.BRIDGE);
-  return saved ? saved.replace(/\/$/, "") : "";
+  return String(q || BRIDGE_BASE).trim().replace(/\/$/, "");
 }
 
 function getBridgeKey() {
   const q = new URLSearchParams(location.search).get("key");
-  if (q) {
-    localStorage.setItem(LS.KEY, q);
-    return q;
-  }
-  return localStorage.getItem(LS.KEY) || "";
+  return String(q || BRIDGE_KEY_DEFAULT).trim();
 }
 
 function getChannel(){
@@ -2366,7 +2369,7 @@ function connectSSE(url){
 function connectScoresSSE(base){
   if (sseScores) { try { sseScores.close(); } catch(_){} }
   try{
-    const url = `${base}/stream?channel=sports`;
+    const url = `${base}/stream?channel=sports&key=${encodeURIComponent(getBridgeKey())}`;
     sseScores = new EventSource(url);
 
     const ingest = (e) => {
@@ -2400,7 +2403,7 @@ function startSSE(){
   const channel = getChannel();
 
   // main channel for sales/stream events
-  connectSSE(`${base}/stream?channel=${encodeURIComponent(channel)}`);
+  connectSSE(`${base}/stream?channel=${encodeURIComponent(channel)}&key=${encodeURIComponent(getBridgeKey())}`);
 
   // scores ALWAYS come from channel=sports
   connectScoresSSE(base);
@@ -2477,6 +2480,15 @@ function markUnsoldLocal(code){
   }
 }
 
+/* 2026-12-03: TSU extensions send sport "nil" to mean "infer the sport from
+   the title". It is NOT this board's NIL-athlete layout. Read literally, every
+   Wonders/TCG sale on this key flipped the board into NIL mode. Treat it as no
+   hint, so a sale can never change the board type. */
+function eventSportHint(payload){
+  const s = String(payload?.sport || payload?.breakType || '').toLowerCase();
+  return (s && s !== 'nil' && breakTypes[s]) ? s : '';
+}
+
 function handleSSEEvent(data){
   const payload =
     (data && typeof data === "object" && data.data && typeof data.data === "object")
@@ -2531,7 +2543,7 @@ if (
   type === 'purchase' ||
   type === 'whatnot_purchase'
 ){
-  const sport = String(payload?.sport || payload?.breakType || '').toLowerCase();
+  const sport = eventSportHint(payload);
   const buyer = String(payload?.buyer || payload?.buyerName || '').trim();
 
   const incomingTitleRaw = String(payload?.title || payload?.itemTitle || payload?.listingTitle || '');
@@ -2553,10 +2565,14 @@ if (sport && breakTypes[sport] && sport !== currentBreakType){
       return;
     }
   } else {
-    if (!code) code = inferCodeFromTitle(incomingTitle, sport || currentBreakType);
-
+    /* Team boards act ONLY on a team code the extension already resolved.
+       This key also carries Wonders of the First, TCG singles and giveaways,
+       which never resolve to a team; guessing from their titles by substring
+       ("Commander X'sacz", "King Soulrend", "Weeping Titan") would mark
+       random NFL/NBA tiles. A team the extension could not resolve is
+       clicked by hand. */
     if (!code){
-      console.warn("[overlay] could not infer code from title:", incomingTitleRaw, "sportHint:", sport || currentBreakType);
+      console.info("[overlay] sale without a team code ignored on team board:", incomingTitleRaw);
       return;
     }
   }
@@ -2588,7 +2604,7 @@ if (saleKey){
   return;
 }
 if (type === 'team_unsold' || type === 'unsold'){
-  const sport = String(payload?.sport || payload?.breakType || '').toLowerCase();
+  const sport = eventSportHint(payload);
 
 if (sport && breakTypes[sport] && sport !== currentBreakType){
   currentBreakType = sport;
@@ -2608,13 +2624,10 @@ if (sport && breakTypes[sport] && sport !== currentBreakType){
     code = String(lastCodeByListingKey.get(saleKey) || '').trim().toUpperCase();
   }
 
-  if (!code){
-    if ((sport || currentBreakType) === 'nil'){
-      code = inferCodeFromTitle(incomingTitle, 'nil');
-    } else {
-      code = inferCodeFromTitle(incomingTitle, sport || currentBreakType);
-    }
+  if (!code && (sport || currentBreakType) === 'nil'){
+    code = inferCodeFromTitle(incomingTitle, 'nil');
   }
+  /* Team boards: no title guessing (see team_sold above). */
 
   if (!code) return;
 
