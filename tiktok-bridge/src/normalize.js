@@ -109,7 +109,9 @@ export function orderToEvents(order, ctx = {}) {
   const lineItems = Array.isArray(order?.line_items) ? order.line_items : [];
   if (!lineItems.length) return [];
 
-  const buyer = order?.buyer_nickname || order?.buyer_user_id || "unknown";
+  // TikTok names the buyer id field `user_id` (Get Order Detail 202507). buyer_nickname is only
+  // filled for virtual unboxing orders, so it cannot be the only source. buyer_user_id kept as a legacy fallback.
+  const buyer = order?.buyer_nickname || order?.user_id || order?.buyer_user_id || "unknown";
   const saleFormat = detectSaleFormat(order);
   const events = [];
 

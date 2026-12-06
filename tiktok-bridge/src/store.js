@@ -1,6 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } from "./config.js";
 import { log } from "./log.js";
+import { LruSet, emittedKey, unmatchedKey } from "./dedupeCache.js";
+
+// Remembers sales already written or already found in bridge_events (see dedupeCache.js).
+const seen = new LruSet(Number(process.env.DEDUPE_CACHE_MAX || 50000));
+// What a failed dedupe lookup means. "open" (default, the old behaviour) treats it as not
+// emitted yet, so a duplicate is possible. "closed" treats it as already emitted, so the
+// 5 minute reconcile pass retries instead; the cost is a tile that appears late, not twice.
+const DEDUPE_FAIL_CLOSED = String(process.env.DEDUPE_ON_ERROR || "open").toLowerCase() === "closed";
 
 export const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -177,7 +185,12 @@ export async function recordEvent({ bridgeKey, clientName, channel = "main", eve
     payload,
     platform: "tiktok",
   });
-  if (error) log.error("recordEvent failed", { bridgeKey, eventType, error: error.message });
+  if (error) { log.error("recordEvent failed", { bridgeKey, eventType, error: error.message }); return; }
+  // Remember what we just wrote so the next reconcile pass does not query for it.
+  if (payload?.saleId) {
+    if (eventType === "team_sold") seen.add(emittedKey(bridgeKey, payload.saleId, payload.code));
+    else if (eventType === "unmatched_sale") seen.add(unmatchedKey(bridgeKey, payload.saleId));
+  }
 }
 
 /**
@@ -198,6 +211,8 @@ export async function recordEvent({ bridgeKey, clientName, channel = "main", eve
  * here regardless of which platform is feeding it.
  */
 export async function alreadyEmitted(bridgeKey, saleId, code) {
+  const key = emittedKey(bridgeKey, saleId, code);
+  if (seen.has(key)) return true;
   let q = db
     .from("bridge_events")
     .select("id")
@@ -208,8 +223,13 @@ export async function alreadyEmitted(bridgeKey, saleId, code) {
   if (code) q = q.eq("payload->>code", code);
 
   const { data, error } = await q.limit(1);
-  if (error) return false;
-  return (data?.length ?? 0) > 0;
+  if (error) {
+    log.error("alreadyEmitted lookup failed", { bridgeKey, saleId, failClosed: DEDUPE_FAIL_CLOSED, error: error.message });
+    return DEDUPE_FAIL_CLOSED;
+  }
+  const found = (data?.length ?? 0) > 0;
+  if (found) seen.add(key);
+  return found;
 }
 
 /**
@@ -219,6 +239,8 @@ export async function alreadyEmitted(bridgeKey, saleId, code) {
  * alreadyEmitted(): a duplicate row is better than a lost revenue record.
  */
 export async function alreadyRecordedUnmatched(bridgeKey, saleId) {
+  const key = unmatchedKey(bridgeKey, saleId);
+  if (seen.has(key)) return true;
   const { data, error } = await db
     .from("bridge_events")
     .select("id")
@@ -227,8 +249,13 @@ export async function alreadyRecordedUnmatched(bridgeKey, saleId) {
     .eq("event_type", "unmatched_sale")
     .eq("payload->>saleId", saleId)
     .limit(1);
-  if (error) return false;
-  return (data?.length ?? 0) > 0;
+  if (error) {
+    log.error("alreadyRecordedUnmatched lookup failed", { bridgeKey, saleId, failClosed: DEDUPE_FAIL_CLOSED, error: error.message });
+    return DEDUPE_FAIL_CLOSED;
+  }
+  const found = (data?.length ?? 0) > 0;
+  if (found) seen.add(key);
+  return found;
 }
 
 /* ------------------------------------------------------------------ */

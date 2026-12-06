@@ -91,6 +91,17 @@ npm start
 
 ---
 
+## Dedupe settings (added 2026-12-05)
+
+Render environment variables, both optional.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DEDUPE_ON_ERROR` | `open` | What a failed "already emitted?" lookup means. `open` treats it as not emitted (a duplicate is possible). `closed` treats it as already emitted, and the 5 minute reconcile pass retries, so a tile can arrive late but not twice. Recommended: `closed`. |
+| `DEDUPE_CACHE_MAX` | `50000` | Size of the in-memory set of sales already written or found (`src/dedupeCache.js`). Memory only. A restart empties it and the database check takes over. |
+
+The database lookup relies on index `idx_bridge_events_key_platform_sale (bridge_key, platform, (payload->>'saleId'))`, built 2026-12-05. Without it each lookup scans a large part of `bridge_events`.
+
 ## Routes
 
 | Route | Purpose |
