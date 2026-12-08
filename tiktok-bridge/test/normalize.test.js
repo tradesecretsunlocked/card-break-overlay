@@ -276,3 +276,40 @@ test("board window: edges, ms timestamps, and a missing create_time stays fresh"
   assert.equal(isOutsideBoardWindow({}, now, w), false);
   assert.equal(isOutsideBoardWindow({ create_time: "garbage" }, now, w), false);
 });
+
+// ---- 2026-12-07 multi-sport fallback: active layout first, safe cross-sport second ----
+import { resolveTeam } from "../src/normalize.js";
+
+const one = (name, sport) => orderToEvents(order({ line_items: [{ id: "li_x", sku_id: "s", product_id: "p", sku_name: "Default", product_name: name, sale_price: "5.00", currency: "USD" }] }), { overlayId: "o", sport });
+
+test("active sport still wins: an NFL team on an NFL board is unchanged", () => {
+  assert.deepEqual(resolveTeam("Minnesota Vikings", "nfl"), { code: "MIN", sport: "nfl" });
+});
+test("NBA team on an NFL board now resolves and stamps the NBA sport", () => {
+  const [e] = one("Miami Heat", "nfl");
+  assert.equal(e.payload.code, "MIA");
+  assert.equal(e.payload.sport, "nba");
+});
+test("every NBA team name from the Coldcollector log resolves", () => {
+  for (const n of ["LA Clippers", "Denver Nuggets", "Houston Rockets", "Minnesota Timberwolves", "San Antonio Spurs", "Orlando Magic", "Philadelphia Sixers", "New Orleans Pelicans", "Cleveland Cavaliers", "Chicago Bulls", "Golden State Warriors", "Washington Wizards", "Indiana Pacers", "Detroit Pistons", "Boston Celtics", "Atlanta Hawks", "Sacramento Kings", "Oklahoma City Thunder", "Portland Trail Blazers", "Toronto Raptors", "Phoenix Suns", "Charlotte Hornets", "New York Knicks", "Dallas Mavericks", "Brooklyn Nets", "Utah Jazz", "Milwaukee Bucks", "Memphis Grizzlies"]) {
+    assert.equal(resolveTeam(n, "nfl").sport, "nba", n);
+  }
+});
+test("a hobby box never lights a tile (the substring trap: 'Class' contains 'as')", () => {
+  for (const n of ["2025 Topps Signature Class Football Blaster Box", "2026-2027 Topps Flagship NBA Hobby Box", "Blizzard Sports Team Break", "Single card", "Travis Kelce", "NIL V-Z"]) {
+    assert.equal(resolveTeam(n, "nfl").code, "", n);
+    assert.equal(one(n, "nba").length, 0, n);
+  }
+});
+test("nicknames that live in two sports are never guessed", () => {
+  assert.equal(resolveTeam("Giants", "nfl").code, "");
+  assert.equal(resolveTeam("Cardinals", "nba").code, "");
+});
+test("'kings' inside 'vikings' and 'hawks' inside 'seahawks' do not cross-match", () => {
+  assert.deepEqual(resolveTeam("Minnesota Vikings", "nba"), { code: "MIN", sport: "nfl" });
+  assert.deepEqual(resolveTeam("Seattle Seahawks", "nba"), { code: "SEA", sport: "nfl" });
+});
+test("numbered slots and unknown sport nil behave as before", () => {
+  assert.equal(resolveTeam("#22", "nfl").code, "CUSTOM_022");
+  assert.equal(resolveTeam("Miami Heat", "nil").code, "MIA");
+});

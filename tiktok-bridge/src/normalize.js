@@ -1,5 +1,49 @@
-import { inferCodeFromTitle, stripPrefixTitle, isBadTitle } from "./teamCodes.js";
+import { inferCodeFromTitle, stripPrefixTitle, isBadTitle, TEAM_TITLE_RULES, normalizeTitle } from "./teamCodes.js";
 import { withMirrors, validateSaleEvent, SALE_ID_PREFIX } from "./eventContract.js";
+
+/**
+ * ACTIVE LAYOUT FIRST, THEN A SAFE CROSS-SPORT FALLBACK (added 2026-12-07).
+ *
+ * `teamCodes.js` is a verbatim copy of the Whatnot extension resolver, so it is NOT edited.
+ * It only matches inside the sport the board is currently showing. A multi-sport seller
+ * (Coldcollector sells NFL, NBA and MLB on one overlay) therefore lost every sale that was
+ * not the active sport. This wrapper keeps the extension behaviour exactly as the first
+ * try, and only when that finds nothing does it look in the other sports, under strict rules
+ * so a hobby box can never light a tile:
+ *   - whole-word match only (never a substring), names of 5+ characters only,
+ *   - every match must point at ONE team,
+ *   - nicknames that exist in two sports (Giants, Cardinals) are never guessed.
+ * The matched sport is returned and stamped on the event, and the overlay already switches
+ * its board when a sale carries another supported sport.
+ */
+function wholeWord(hay, needle) {
+  return ` ${hay} `.includes(` ${needle} `);
+}
+export function resolveTeam(title, sport) {
+  const direct = inferCodeFromTitle(title, sport);
+  if (direct) return { code: direct, sport };
+  const active = String(sport || "").toLowerCase().trim();
+  if (!active || active === "nil") return { code: "", sport };
+  const t = normalizeTitle(title);
+  const hits = [];
+  for (const r of TEAM_TITLE_RULES) {
+    for (const n of r.names) {
+      const nn = normalizeTitle(n);
+      if (nn.length >= 5 && wholeWord(t, nn)) hits.push({ sport: r.sport, code: r.code, name: nn });
+    }
+  }
+  if (!hits.length) return { code: "", sport };
+  if (new Set(hits.map((h) => `${h.sport}:${h.code}`)).size !== 1) return { code: "", sport };
+  const best = hits.sort((a, b) => b.name.length - a.name.length)[0];
+  for (const r of TEAM_TITLE_RULES) {
+    if (r.sport === best.sport) continue;
+    for (const n of r.names) {
+      const nn = normalizeTitle(n);
+      if (nn === best.name || nn.endsWith(` ${best.name}`)) return { code: "", sport };
+    }
+  }
+  return { code: best.code, sport: best.sport };
+}
 
 /**
  * TikTok order  ->  TSU `team_sold` event.
@@ -135,13 +179,15 @@ export function orderToEvents(order, ctx = {}) {
     let rawTitle = "";
     let resolvedTitle = "";
     let resolvedCode = "";
+    let resolvedSport = sport;
     for (const cand of candidates) {
       const t = stripPrefixTitle(cand);
-      const c = inferCodeFromTitle(t, sport);
-      if (c) {
+      const r = resolveTeam(t, sport);
+      if (r.code) {
         rawTitle = cand;
         resolvedTitle = t;
-        resolvedCode = c;
+        resolvedCode = r.code;
+        resolvedSport = r.sport;
         break;
       }
     }
@@ -197,7 +243,7 @@ export function orderToEvents(order, ctx = {}) {
         code,
         type,
         buyer,
-        sport,
+        sport: resolvedSport,
         title,
         amountCents: cents,
         liveId: li?.room_id || order?.auto_combine_group_id || breakId || null,

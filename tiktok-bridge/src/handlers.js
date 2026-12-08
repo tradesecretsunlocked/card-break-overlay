@@ -112,6 +112,10 @@ export async function emitOrder(order, auth) {
   });
 
   for (const d of dropped) {
+    const saleId = `tt:${d.lineItemId ?? `${order?.id}:${d.skuId}:${d.idx}`}`;
+    // LOG ONCE PER SALE (2026-12-07): the reconcile pass re-reads the same orders every cycle,
+    // so warning before the dedupe check flooded Render with the same line forever.
+    if (await alreadyRecordedUnmatched(auth.bridge_key, saleId)) continue;
     log.warn("TIKTOK SALE DROPPED, no board tile matched", {
       bridge_key: auth.bridge_key,
       order_id: order?.id,
@@ -124,7 +128,6 @@ export async function emitOrder(order, auth) {
     // reach the board or `v_sales`, but it carries the complete money payload so the
     // reporting side can still count it. A sale TSU cannot draw is still a sale TSU
     // must report. See `v_sales_unmatched` and `v_revenue_all`.
-    const saleId = `tt:${d.lineItemId ?? `${order?.id}:${d.skuId}:${d.idx}`}`;
     // DEDUPE (fixed 2026-10-30). Matched sales already get the alreadyEmitted() guard, but
     // this branch recorded a fresh row on every webhook and every poll of the same order.
     // One Coldcollector shop wrote about 131 copies per order (991k rows in 2.5 days).
