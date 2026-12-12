@@ -4435,6 +4435,24 @@ function buildLayout(){
 function soldEntry(code){
   return soldTeamsList.find(x => String(x.code).toUpperCase() === String(code).toUpperCase());
 }
+
+/* custom board automation: a sale resolves to a custom tile by CUSTOM_nnn slot number or by entry name in the title */
+function vtCustomCode(payload, code){
+  if (currentBreakType !== 'custom') return code;
+  if (code && boardState[code]) return code;
+  const entries = (customLayout.entries || []).map(x => String(x.code || x.name || '').toUpperCase()).filter(Boolean);
+  const m = /^CUSTOM_0*(\d+)$/.exec(String(code || ''));
+  if (m){ const e = entries[parseInt(m[1], 10) - 1]; if (e) return e; }
+  const norm = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  const t = norm(payload && (payload.title || payload.itemTitle || payload.listingTitle || payload.name));
+  if (t){
+    const exact = entries.find(e => norm(e) === t); if (exact) return exact;
+    const hits = entries.filter(e => { const n = norm(e); return n && (' ' + t + ' ').indexOf(' ' + n + ' ') >= 0; })
+      .sort((a, b) => b.length - a.length);
+    if (hits.length) return hits[0];
+  }
+  return code;
+}
 function applySale(code, buyerName, sold){
   const key = String(code || '').toUpperCase().trim();
   if (!key || !boardState[key]) return;
@@ -5012,7 +5030,7 @@ function inferTeamCodeFromTitle(title, sport){
 
   if (getSportFamily(sport) === 'nfl'){
     for (const [k,v] of nflMap){
-      if (text.includes(k)) return sport === 'nfl-divisions' ? (NFL_TEAM_TO_DIVISION[v] || '') : v;
+      if (searchText.includes(k)) return sport === 'nfl-divisions' ? (NFL_TEAM_TO_DIVISION[v] || '') : v;
     }
   }
 
@@ -5203,6 +5221,7 @@ function handleSSEEvent(data){
 if (currentBreakType === 'nba-divisions' && code && !boardState[code]){
   code = NBA_TEAM_TO_DIVISION[code] || code;
 }
+    code = vtCustomCode(payload, code);
     if (code) sseUpdateBuyer(code, payload.buyer || payload.buyerName || '');
     return;
   }
@@ -5210,7 +5229,7 @@ if (currentBreakType === 'nba-divisions' && code && !boardState[code]){
   const isSale = ['team_sold','sale','sold','purchase','whatnot_purchase'].includes(type);
   if (isSale){
     const sport = normalizeSport(payload.sport || payload.breakType) || currentBreakType;
-    if (getSportFamily(sport) !== getSportFamily(currentBreakType)) return;
+    if (currentBreakType !== 'custom' && getSportFamily(sport) !== getSportFamily(currentBreakType)) return;
 
     let code = String(payload.code || payload.teamCode || '').toUpperCase().trim();
   if (currentBreakType === 'nfl-divisions' && code && !boardState[code]){
@@ -5224,6 +5243,7 @@ if (currentBreakType === 'nba-divisions' && code && !boardState[code]){
       const title = payload.title || payload.itemTitle || payload.listingTitle || payload.name || '';
       code = inferTeamCodeFromTitle(title, currentBreakType);
     }
+    code = vtCustomCode(payload, code);
     if (!code || !boardState[code]) return;
 
   const listingKey = payload.saleId || payload.id || payload.listingId || null;
@@ -5249,6 +5269,7 @@ if (currentBreakType === 'nba-divisions' && code && !boardState[code]){
       const title = payload.title || payload.itemTitle || payload.listingTitle || '';
       code = inferTeamCodeFromTitle(title, currentBreakType);
     }
+    code = vtCustomCode(payload, code);
     if (code) sseMarkUnsold(code);
   }
 }
