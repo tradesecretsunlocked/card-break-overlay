@@ -45,12 +45,19 @@
 
     body{
       margin:15px;
+      /* 2026-12-17 (Mike: top of the overlay cut off in OBS). OBS injects its own default browser-source
+         CSS (body{margin:0px auto;overflow:hidden}) AFTER the page CSS, which removed this 15px top
+         margin and put the board's top edge at 1px. Pin the top margin so OBS cannot override it
+         (the horizontal margin is left alone), and stop the page being taller than the source:
+         the old min-height:1000px made it scrollable in any source under ~1030px high. */
+      margin-top:15px !important;
       background:transparent;
       font-family: "Arial Black", Arial, sans-serif;
       width:1080px;
-      min-height:1000px;
+      min-height:0;
       user-select:none;
     }
+    html{ overflow:hidden; }
 
     .container{
       position: relative;
@@ -429,7 +436,7 @@
       display:none;
       align-items: center;
       justify-content: center;
-      z-index: 9999;
+      z-index: 99996; /* 2026-12-16: above the floating sold panel (99995) so a tall editor is never covered */
     }
     .modal-backdrop.open{ display:flex; }
 
@@ -441,6 +448,12 @@
       background: linear-gradient(180deg, rgba(16,16,16,0.98) 0%, rgba(8,8,8,0.98) 100%);
       box-shadow: 0 0 28px rgba(0,0,0,0.75);
       padding: 10px;
+      /* 2026-12-17 (Mike: top of the overlay cut off): editors never outgrow the window. They scroll
+         inside it, and the title + APPLY/CLOSE row stays pinned, so the top is always reachable. */
+      box-sizing: border-box;
+      max-height: calc(100vh - 16px);
+      overflow-y: auto;
+      overflow-x: hidden;
     }
 
     .modal-head{
@@ -449,6 +462,13 @@
       justify-content: space-between;
       gap: 10px;
       margin-bottom: 8px;
+      position: sticky;
+      top: -10px;
+      margin-top: -10px;
+      padding-top: 10px;
+      padding-bottom: 6px;
+      background: #0a0a0a;
+      z-index: 5;
     }
 
     .modal-title{
@@ -566,11 +586,18 @@
   flex:0 0 auto;
   display:inline-block;
   padding-right:48px;
-  font-size:22px;
+  font-size:var(--tkSize,22px);
   font-weight:900;
   letter-spacing:0.8px;
-  color:#fff;
+  color:var(--tkColor,#fff);
   text-shadow:0 2px 10px rgba(0,0,0,0.65);
+}
+/* 2026-12-16 (Mike): selected words in the ticker show in the highlight colour, same method as
+   Vettastic. The seller selects words in the ticker editor and clicks HIGHLIGHT SELECTION, which
+   wraps them in *stars*. Colour only, no size or weight change, so the marquee width is unchanged. */
+.ticker-copy .tk-hi{
+  color:var(--tkHl,#f8e337);
+  text-shadow:0 0 10px var(--tkHl,#f8e337), 0 2px 8px rgba(0,0,0,0.8);
 }
 
 @keyframes tickerMarquee{
@@ -746,14 +773,15 @@
 }
 
 .promo-text{
-  font-size:26px;
+  font-size:var(--pmSize,26px);
   font-weight:900;
   letter-spacing:2px;
   text-transform:uppercase;
-  color:#fff;
+  color:var(--pmColor,#fff);
 
   text-shadow:
-    0 0 12px rgba(248,227,55,0.9),
+    0 0 12px var(--pmGlow,rgba(248,227,55,0.9)),
+    0 0 22px var(--pmGlow2,rgba(248,227,55,0.45)),
     0 2px 8px rgba(0,0,0,0.9);
 
   animation:promoPulse 2.8s ease-in-out infinite;
@@ -829,6 +857,19 @@
   letter-spacing:0.4px;
 }
 .promo-opt-row label{ display:flex; align-items:center; gap:6px; cursor:pointer; }
+.style-lab{ font-size:12px; font-weight:900; letter-spacing:.5px; white-space:nowrap; }
+.promo-opt-row input[type=color]{
+  width:46px; height:30px; padding:0; cursor:pointer; background:none;
+  border:2px solid rgba(248,227,55,0.85); border-radius:6px;
+}
+.promo-opt-row input[type=range]{ flex:1; min-width:120px; }
+.cf-wrap{ flex:1 1 100%; }
+.cf-row{ display:flex; align-items:center; gap:8px; }
+.cf-chip{ width:28px; height:28px; border-radius:6px; border:2px solid rgba(255,255,255,.6); flex:0 0 auto; }
+.cf-hex{ width:96px; min-width:0; font-size:14px; font-weight:900; text-transform:lowercase; padding:5px 8px; border-radius:6px; border:2px solid rgba(248,227,55,0.85); background:rgba(0,0,0,0.55); color:#fff; }
+.cf-sw{ display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+.cf-s{ width:22px; height:22px; padding:0; min-width:0; border-radius:5px; border:2px solid rgba(255,255,255,.35); cursor:pointer; }
+.cf-s.on{ border-color:#fff; box-shadow:0 0 0 2px #f8e337; }
 .promo-opt-row label.locked{ opacity:0.55; cursor:default; }
 .promo-opt-row input[type=checkbox]{ width:16px; height:16px; cursor:pointer; }
 .promo-status{
@@ -1136,6 +1177,7 @@
   cursor: default;
 }
 .ticker-row .stat-box.sold-count-box #teamsSold,
+.ticker-row .stat-box.sold-count-box #chasersLeft,
 .ticker-row .stat-box.sold-count-box .stat-label{
   text-shadow: 0 1px 3px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.9);
 }
@@ -1144,6 +1186,12 @@
   font-size: clamp(9px, calc(var(--tileH) * 0.20), 15px);
   margin-top: 1px;
   line-height: 1;
+}
+/* CHASERS LEFT is a longer label than SPOTS LEFT; keep it on one line inside one tile. */
+.ticker-row .chasers-left-box .stat-label{
+  font-size: clamp(8px, calc(var(--tileH) * 0.19), 13px);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 .teams-wrapper.custom-scroll::-webkit-scrollbar{
@@ -1908,6 +1956,7 @@
         <!-- ✅ rearranged: New Break, Break#, Sport ... Copy Sold List LAST -->
         <button class="btn secondary" style="padding:2px 2px; font: size 14px;" onclick="newBreak()">🧾 NEW BREAK</button>
         <button class="btn ghost" style="padding:2px 2px; font: size 14px;" onclick="cycleSport()">⚙ SPORT</button>
+<button class="btn ghost" style="padding:2px 2px; font: size 16px;" onclick="setSport('repack')">🔁 REPACK</button>
 <button class="btn ghost" style="padding:2px 2px; font: size 16px;" onclick="setSport('custom')">🧩 CUSTOM</button>
 <button class="btn ghost" style="padding:2px 2px; font: size 14px;" onclick="openCustomEntriesEditor()">📥 CUSTOM LIST</button>
         <button class="btn ghost" id="openTickerEditorBtn" style="padding:2px 2px; font-size:14px;" onclick="openTickerEditor()">📰 TICKER</button>
@@ -1957,6 +2006,7 @@
   PROMO_TEXT_ON: "tbv.promoTextOn",
   PROMO_BG: "tbv.promoBg",
   TICKER_SCROLL: "tbv.tickerScroll",
+  TEXT_STYLE: "tbv.textStyle",
   OVERLAY: "tsu.overlayId",
   CHANNEL: "tsu.channel",
   CUSTOM_ENTRIES: "tbv.customEntries",
@@ -2014,6 +2064,133 @@ function saveTickerScroll(on){
   try{ localStorage.setItem(LS.TICKER_SCROLL, on ? "1" : "0"); }catch(_){}
 }
 
+/* ===== NO PAGE SCROLL (2026-12-17, Mike) =====
+   An overlay is a fixed picture. If anything ever scrolls the page (a focused field, the OBS Interact
+   window, a mouse wheel) the top of the board would slide out of the source, so snap back to 0,0. */
+(function(){
+  const snap = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
+  window.addEventListener("scroll", snap, { passive: true });
+  window.addEventListener("load", snap);
+  window.addEventListener("resize", snap);
+  document.addEventListener("focusin", () => setTimeout(snap, 0));
+})();
+
+/* ===== TEXT STYLE (2026-12-16, Mike) =====
+   Ticker: font size, font color, highlight color (colour of the words the seller selects, Vettastic style).
+   Promo banner text: font size, font color, glow color (can be off).
+   Stored as one JSON object under tbv.textStyle, applied as CSS variables on :root, so it
+   survives an OBS reload and never touches layout or the grid. Changes apply live. */
+const TEXT_STYLE_DEFAULT = {
+  tkSize: 22, tkColor: "#ffffff", tkHl: "#f8e337",
+  pmSize: 26, pmColor: "#ffffff", pmGlowOn: true, pmGlow: "#f8e337"
+};
+const TEXT_STYLE_LIMITS = { tkSize: [12, 44], pmSize: [14, 60] };
+function cleanHex(v, d){ return /^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v).toLowerCase() : d; }
+function cleanTextStyle(o){
+  const d = TEXT_STYLE_DEFAULT, x = (o && typeof o === "object") ? o : {};
+  const num = (v, k) => {
+    const n = parseInt(v, 10), lim = TEXT_STYLE_LIMITS[k];
+    return Number.isFinite(n) ? Math.max(lim[0], Math.min(lim[1], n)) : d[k];
+  };
+  return {
+    tkSize: num(x.tkSize, "tkSize"), tkColor: cleanHex(x.tkColor, d.tkColor),
+    tkHl: cleanHex(x.tkHl, d.tkHl),
+    pmSize: num(x.pmSize, "pmSize"), pmColor: cleanHex(x.pmColor, d.pmColor),
+    pmGlowOn: x.pmGlowOn !== false, pmGlow: cleanHex(x.pmGlow, d.pmGlow)
+  };
+}
+function loadTextStyle(){
+  try{ return cleanTextStyle(JSON.parse(localStorage.getItem(LS.TEXT_STYLE) || "{}")); }
+  catch(_){ return cleanTextStyle({}); }
+}
+let TEXT_STYLE = loadTextStyle();
+function hexToRgba(h, a){
+  const n = parseInt(h.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+function applyTextStyle(){
+  const st = document.documentElement.style, t = TEXT_STYLE;
+  st.setProperty("--tkSize", t.tkSize + "px");
+  st.setProperty("--tkColor", t.tkColor);
+  st.setProperty("--tkHl", t.tkHl);
+  st.setProperty("--pmSize", t.pmSize + "px");
+  st.setProperty("--pmColor", t.pmColor);
+  st.setProperty("--pmGlow", t.pmGlowOn ? hexToRgba(t.pmGlow, 0.95) : "transparent");
+  st.setProperty("--pmGlow2", t.pmGlowOn ? hexToRgba(t.pmGlow, 0.5) : "transparent");
+}
+/* COLOUR FIELDS. OBS docks and browser sources do not open the native colour picker, so each colour
+   is a swatch palette plus a hex box (same approach as Vettastic). The hidden input keeps the id so
+   the rest of the style code is unchanged; picking a colour calls setTextStyle straight away. */
+const CF_SWATCHES = ["#ffffff","#f2f2f2","#bfbfbf","#000000","#f8e337","#ffd93b","#ffb36b","#ff7a1a","#ff3b3b","#ff4fa3","#b44cff","#436dea","#6ea8ff","#00e5ff","#27d3c5","#2ecc71","#b6ff3b"];
+const CF_FIELDS = [];
+function makeColorField(id, key){
+  const inp = document.getElementById(id); if (!inp || inp.dataset.cf) return;
+  inp.type = "hidden"; inp.dataset.cf = "1"; inp.removeAttribute("oninput");
+  const wrap = document.createElement("div"); wrap.className = "cf-wrap";
+  const row = document.createElement("div"); row.className = "cf-row";
+  const chip = document.createElement("span"); chip.className = "cf-chip";
+  const hex = document.createElement("input"); hex.type = "text"; hex.maxLength = 7; hex.spellcheck = false; hex.className = "cf-hex"; hex.placeholder = "#ffffff";
+  row.appendChild(chip); row.appendChild(hex);
+  const sw = document.createElement("div"); sw.className = "cf-sw";
+  const pick = v => { setTextStyle(key, v); if (key === "pmGlow") setTextStyle("pmGlowOn", true); };
+  CF_SWATCHES.forEach(c => {
+    const bt = document.createElement("button"); bt.type = "button"; bt.className = "cf-s"; bt.style.background = c; bt.title = c;
+    bt.addEventListener("click", () => pick(c));
+    sw.appendChild(bt);
+  });
+  wrap.appendChild(row); wrap.appendChild(sw);
+  inp.parentNode.insertBefore(wrap, inp.nextSibling);
+  function refresh(){
+    const v = cleanHex(inp.value, "#ffffff");
+    chip.style.background = v;
+    if (document.activeElement !== hex) hex.value = v;
+    sw.querySelectorAll(".cf-s").forEach(bt => bt.classList.toggle("on", bt.title === v));
+  }
+  hex.addEventListener("input", () => {
+    let v = hex.value.trim(); if (v && v[0] !== "#") v = "#" + v;
+    if (/^#[0-9a-f]{6}$/i.test(v)) pick(v.toLowerCase());
+  });
+  CF_FIELDS.push(refresh);
+  refresh();
+}
+function initColorFields(){
+  makeColorField("tkColorIn", "tkColor"); makeColorField("tkHlIn", "tkHl");
+  makeColorField("pmColorIn", "pmColor"); makeColorField("pmGlowIn", "pmGlow");
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initColorFields);
+else initColorFields();
+function syncTextStyleUI(){
+  const t = TEXT_STYLE, set = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  const chk = (id, v) => { const e = document.getElementById(id); if (e) e.checked = !!v; };
+  const txt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set("tkSizeRange", t.tkSize); txt("tkSizeVal", t.tkSize + " px");
+  set("tkColorIn", t.tkColor); set("tkHlIn", t.tkHl);
+  set("pmSizeRange", t.pmSize); txt("pmSizeVal", t.pmSize + " px");
+  set("pmColorIn", t.pmColor); set("pmGlowIn", t.pmGlow); chk("pmGlowChk", t.pmGlowOn);
+  CF_FIELDS.forEach(f => f());
+}
+function setTextStyle(key, val){
+  const next = Object.assign({}, TEXT_STYLE);
+  next[key] = (typeof TEXT_STYLE_DEFAULT[key] === "boolean") ? !!val : val;
+  TEXT_STYLE = cleanTextStyle(next);
+  try{ localStorage.setItem(LS.TEXT_STYLE, JSON.stringify(TEXT_STYLE)); }catch(_){}
+  applyTextStyle();
+  syncTextStyleUI();
+  // A new ticker font size changes the line width, so the marquee distance is re-measured.
+  if (key.indexOf("tk") === 0 && typeof updateTickerMarquee === "function") updateTickerMarquee();
+}
+function resetTextStyle(group){
+  const next = Object.assign({}, TEXT_STYLE);
+  Object.keys(TEXT_STYLE_DEFAULT).forEach(k => { if (k.indexOf(group) === 0) next[k] = TEXT_STYLE_DEFAULT[k]; });
+  TEXT_STYLE = cleanTextStyle(next);
+  try{ localStorage.setItem(LS.TEXT_STYLE, JSON.stringify(TEXT_STYLE)); }catch(_){}
+  applyTextStyle(); syncTextStyleUI();
+  if (group === "tk" && typeof updateTickerMarquee === "function") updateTickerMarquee();
+}
+window.setTextStyle = setTextStyle;
+window.resetTextStyle = resetTextStyle;
+applyTextStyle();
+
 function syncTickerSpeedUI(){
   const slider = document.getElementById("tickerSpeedSlider");
   const label = document.getElementById("tickerSpeedValue");
@@ -2063,6 +2240,42 @@ function buildTickerLine(){
     : customText;
 }
 
+/* Highlight markup: words wrapped in *stars* show in the highlight colour. Built with DOM nodes,
+   never innerHTML. Unpaired stars stay literal. */
+function fillTickerSpan(el, text){
+  el.textContent = "";
+  String(text).split(/(\*[^*]+\*)/g).forEach(p => {
+    if (!p) return;
+    if (p.length > 2 && p[0] === "*" && p[p.length - 1] === "*"){
+      const h = document.createElement("span");
+      h.className = "tk-hi";
+      h.textContent = p.slice(1, -1);
+      el.appendChild(h);
+    } else {
+      el.appendChild(document.createTextNode(p));
+    }
+  });
+}
+function highlightTickerSelection(){
+  const ta = document.getElementById("tickerModalTextarea");
+  if (!ta) return;
+  const a = ta.selectionStart, z = ta.selectionEnd;
+  if (a === z) return;
+  const wrapped = ta.value.slice(a, z).split("•").map(seg => {
+    const m = seg.replace(/\*/g, "").match(/^(\s*)([\s\S]*?)(\s*)$/);
+    return m[2] ? m[1] + "*" + m[2] + "*" + m[3] : seg;
+  }).join("•");
+  ta.value = ta.value.slice(0, a) + wrapped + ta.value.slice(z);
+  ta.focus();
+  ta.setSelectionRange(a, a + wrapped.length);
+}
+function clearTickerHighlights(){
+  const ta = document.getElementById("tickerModalTextarea");
+  if (ta) ta.value = ta.value.replace(/\*([^*]+)\*/g, "$1");
+}
+window.highlightTickerSelection = highlightTickerSelection;
+window.clearTickerHighlights = clearTickerHighlights;
+
 function updateTickerMarquee(){
   const line = ` ${buildTickerLine()} `;
   const scrollOn = loadTickerScroll();
@@ -2074,7 +2287,7 @@ function updateTickerMarquee(){
     /* Scroll off: one centred static line. The second copy only exists to make the
        marquee loop seamless, so it is emptied rather than removed. */
     if (!scrollOn){
-      copies[0].textContent = line.trim();
+      fillTickerSpan(copies[0], line.trim());
       copies[1].textContent = "";
       track.style.animation = "none";
       track.classList.add("ticker-static");
@@ -2082,8 +2295,8 @@ function updateTickerMarquee(){
     }
 
     track.classList.remove("ticker-static");
-    copies[0].textContent = line;
-    copies[1].textContent = line;
+    fillTickerSpan(copies[0], line);
+    fillTickerSpan(copies[1], line);
 
     requestAnimationFrame(() => {
       const firstWidth = copies[0].getBoundingClientRect().width;
@@ -2130,6 +2343,7 @@ function openTickerEditor(){
   if (!modal) return;
   syncTickerInput();
   syncTickerSpeedUI();
+  syncTextStyleUI();
   modal.classList.add("open");
 }
 
@@ -2391,6 +2605,7 @@ function openPromoEditor(){
 
   ta.value = PROMO_LINES.join("\n");
   syncPromoModalUI();
+  syncTextStyleUI();
   promoStatus("");
   modal.classList.add("open");
 }
@@ -3053,6 +3268,55 @@ function clearOverlayState(){
   ]
 },
 
+repack: {
+  /* 2026-12-14 (Mike): custom multi-sport REPACK board, the default view for this overlay.
+     33 fixed tiles in a fixed 3 x 11 grid, placement copied from Mike's board image. Tiles
+     mix NFL, NBA and MLB. Codes are the extension's own codes (all 32 verified identical)
+     and are unique ON THIS BOARD, but not across sports (ATL is Falcons, Hawks and Braves),
+     so every tile also carries its sport and sale resolution is a (sport, code) pair, never
+     a bare code. locked:true = the board never auto-switches sport and the generic
+     all-sport title loops skip it. */
+  name: "REPACK",
+  cols: 11,
+  layout: "REPACK_33",
+  locked: true,
+  teams: [
+        { code:'MIA', name:'Miami Heat', sport:'nba', image:imgPathNBA('heat.png'), aliases:['miami heat','heat'], alt:[] },
+        { code:'NYM', name:'New York Mets', sport:'mlb', image:imgPathMLB('mets.png'), aliases:['new york mets','ny mets','mets'], alt:[] },
+        { code:'BUF', name:'Buffalo Bills', sport:'nfl', image:imgPathNFL('bills.png'), aliases:['buffalo bills','bills'], alt:[] },
+        { code:'NE', name:'New England Patriots', sport:'nfl', image:imgPathNFL('patriots.png'), aliases:['new england patriots','patriots'], alt:[] },
+        { code:'BAL', name:'Baltimore Ravens', sport:'nfl', image:imgPathNFL('ravens.png'), aliases:['baltimore ravens','ravens'], alt:[] },
+        { code:'CIN', name:'Cincinnati Bengals', sport:'nfl', image:imgPathNFL('bengals.png'), aliases:['cincinnati bengals','bengals'], alt:[] },
+        { code:'CLE', name:'Cleveland Cavaliers', sport:'nba', image:imgPathNBA('cavaliers.png'), aliases:['cleveland cavaliers','cavaliers','cavs'], alt:[] },
+        { code:'SAS', name:'San Antonio Spurs', sport:'nba', image:imgPathNBA('spurs.png'), aliases:['san antonio spurs','spurs'], alt:[] },
+        { code:'DET', name:'Detroit Lions', sport:'nfl', image:imgPathNFL('lions.png'), aliases:['detroit lions','lions'], alt:[] },
+        { code:'HOU', name:'Houston Rockets', sport:'nba', image:imgPathNBA('rockets.png'), aliases:['houston rockets','rockets'], alt:[] },
+        { code:'IND', name:'Indianapolis Colts', sport:'nfl', image:imgPathNFL('colts.png'), aliases:['indianapolis colts','colts'], alt:[] },
+        { code:'TEN', name:'Tennessee Titans', sport:'nfl', image:imgPathNFL('titans.png'), aliases:['tennessee titans','titans'], alt:[] },
+        { code:'LV', name:'Oakland Raiders', sport:'nfl', image:imgPathNFL('raiders.png'), aliases:['oakland raiders','las vegas raiders','raiders'], alt:['OAK'] },
+        { code:'DEN', name:'Denver Nuggets', sport:'nba', image:imgPathNBA('nuggets.png'), aliases:['denver nuggets','nuggets'], alt:[] },
+        { code:'KC', name:'Kansas City Chiefs', sport:'nfl', image:imgPathNFL('chiefs.png'), aliases:['kansas city chiefs','chiefs'], alt:[] },
+        { code:'LAD', name:'Los Angeles Dodgers', sport:'mlb', image:imgPathMLB('dodgers.png'), aliases:['los angeles dodgers','la dodgers','dodgers'], alt:[] },
+        { code:'DAL', name:'Dallas Mavericks', sport:'nba', image:imgPathNBA('mavericks.png'), aliases:['dallas mavericks','mavericks','mavs'], alt:[] },
+        { code:'NYY', name:'New York Yankees', sport:'mlb', image:imgPathMLB('yankees.png'), aliases:['new york yankees','ny yankees','yankees'], alt:[] },
+        { code:'PHI', name:'Philadelphia Eagles', sport:'nfl', image:imgPathNFL('eagles.png'), aliases:['philadelphia eagles','eagles'], alt:[] },
+        { code:'CHI', name:'Chicago Bulls', sport:'nba', image:imgPathNBA('bulls.png'), aliases:['chicago bulls','bulls'], alt:[] },
+        { code:'JAX', name:'Jacksonville Jaguars', sport:'nfl', image:imgPathNFL('jaguars.png'), aliases:['jacksonville jaguars','jaguars','jags'], alt:[] },
+        { code:'WAS', name:'Washington Commanders', sport:'nfl', image:imgPathNFL('commanders.png'), aliases:['washington commanders','commanders'], alt:[] },
+        { code:'ATL', name:'Atlanta Braves', sport:'mlb', image:imgPathMLB('braves.png'), aliases:['atlanta braves','braves'], alt:[] },
+        { code:'NO', name:'New Orleans Saints', sport:'nfl', image:imgPathNFL('saints.png'), aliases:['new orleans saints','saints'], alt:[] },
+        { code:'GB', name:'Green Bay Packers', sport:'nfl', image:imgPathNFL('packers.png'), aliases:['green bay packers','packers'], alt:[] },
+        { code:'MIN', name:'Minnesota Timberwolves', sport:'nba', image:imgPathNBA('timberwolves.png'), aliases:['minnesota timberwolves','timberwolves','wolves'], alt:[] },
+        { code:'TB', name:'Tampa Bay Buccaneers', sport:'nfl', image:imgPathNFL('buccaneers.png'), aliases:['tampa bay buccaneers','buccaneers','bucs'], alt:[] },
+        { code:'LAL', name:'Los Angeles Lakers', sport:'nba', image:imgPathNBA('lakers.png'), aliases:['los angeles lakers','la lakers','lakers'], alt:[] },
+        { code:'GSW', name:'Golden State Warriors', sport:'nba', image:imgPathNBA('warriors.png'), aliases:['golden state warriors','warriors'], alt:[] },
+        { code:'SEA', name:'Seattle Mariners', sport:'mlb', image:imgPathMLB('mariners.png'), aliases:['seattle mariners','mariners'], alt:[] },
+        { code:'MISC', name:'MISC', sport:'misc', image:null, aliases:['misc'], alt:[] },
+        { code:'CAR', name:'Carolina Panthers', sport:'nfl', image:imgPathNFL('panthers.png'), aliases:['carolina panthers','panthers'], alt:[] },
+        { code:'PHX', name:'Phoenix Suns', sport:'nba', image:imgPathNBA('suns.png'), aliases:['phoenix suns','suns'], alt:[] }
+  ]
+},
+
 custom: {
   name: "CUSTOM",
   cols: 11,
@@ -3426,11 +3690,43 @@ function makeSoldBox(){
   return box;
 }
 
-function makeTickerRow(totalCols){
+/* 2026-12-14: REPACK board. The first stat slot is CHASERS LEFT (chase tiles not yet sold)
+   instead of SOLD. Same gold box, same size. updateStats() fills #chasersLeft. */
+function makeChasersBox(){
+  const box = document.createElement("div");
+  box.className = "stat-box spots-left-box sold-count-box chasers-left-box";
+  box.style.gridColumn = `span ${SOLD_BOX_SPAN}`;
+  const val = document.createElement("div");
+  val.id = "chasersLeft";
+  val.textContent = "0";
+  const lab = document.createElement("div");
+  lab.className = "stat-label";
+  lab.textContent = "CHASERS LEFT";
+  box.appendChild(val); box.appendChild(lab);
+  return box;
+}
+
+/* The repack board's MISC tile: fixed, text only, always code MISC (it ignores the SPOTS
+   picker, which exists for the sport boards). Sits wherever the tile list puts it. */
+function makeRepackMisc(t){
+  const el = document.createElement("div");
+  el.className = "team custom-team misc-spot";
+  el.dataset.teamCode = "MISC";
+  el.dataset.code = "MISC";
+  const label = document.createElement("div");
+  label.className = "custom-text text-spot";
+  label.textContent = "MISC";
+  el.appendChild(label);
+  if (soldTeams.has("MISC")) el.classList.add("sold");
+  el.addEventListener("click", () => { if (typeof toggleTeam === "function") toggleTeam("MISC"); });
+  return el;
+}
+
+function makeTickerRow(totalCols, mode){
   const row = document.createElement("div");
   row.className = "row-grid ticker-row";
   const span = Math.max(2, totalCols - SOLD_BOX_SPAN - SPOTS_LEFT_SPAN);   // 11 - 1 - 1 = 9
-  row.appendChild(makeSoldBox());
+  row.appendChild(makeChasersBox());   // 2026-12-16 (Mike): CHASERS LEFT | SPOTS LEFT on every view, not only REPACK
   row.appendChild(makeSpotsLeftBox());
   row.appendChild(makeTickerSlot(span));
   return row;
@@ -3662,6 +3958,7 @@ function applyChaseTeams(){
       syncChaseZap(t, false);
     }
   });
+  updateStats();
   closeChaseModal();
 }
 // ===== END CHASE TEAMS =====
@@ -3724,6 +4021,7 @@ function buildSpotSelector(){
   // Active tile list = base sport teams + (for NFL) the selected custom spots. Used by sold-marking, stats, export, chase.
   function currentTileList(){
     const base = (breakTypes[currentBreakType] && breakTypes[currentBreakType].teams) ? breakTypes[currentBreakType].teams : [];
+    if (breakTypes[currentBreakType] && breakTypes[currentBreakType].locked) return base;   // repack: fixed 33, MISC is in the list
     // 2026-09-03: custom spots (MISC/NIL/etc) used to be appended for NFL only, so a
     // sale assigned to MISC could not be matched and silently dropped out of the sold /
     // buyer-assignment panel on every other break type. They are always assignable now.
@@ -3793,6 +4091,20 @@ function buildSpotSelector(){
     const teams = currentBreakType === "custom" ? getCustomEntries() : config.teams;
     restoreOverlayState();
 
+
+    if (config.layout === "REPACK_33"){
+      // Explicit placement: tile i sits exactly where the list puts it, 11 per row, MISC
+      // included in the list (it is NOT pushed to the corner by appendTileGrid).
+      const C = config.cols;
+      for (let i = 0; i < teams.length; i += C){
+        const row = document.createElement("div");
+        row.className = "row-grid";
+        teams.slice(i, i + C).forEach(t => row.appendChild(t.code === "MISC" ? makeRepackMisc(t) : makeTeamDiv(t)));
+        wrap.appendChild(row);
+      }
+      wrap.appendChild(makeTickerRow(C, "chasers"));   // CHASERS LEFT | SPOTS LEFT | message
+      fitBoardHeight(wrap);
+    }
 
     if (config.layout === "NBA_MLB_30"){
       const C = config.cols;   // 11 columns; MISC takes the last cells (appendTileGrid)
@@ -3943,6 +4255,15 @@ function updateStats(){
   const b = document.getElementById("teamsSold");
   if (a) a.textContent = String(left);
   if (b) b.textContent = String(sold);
+
+  // CHASERS LEFT (repack board): chase tiles on this board that are not sold yet.
+  const c = document.getElementById("chasersLeft");
+  if (c){
+    const onBoard = new Set(currentTeams.map(t => t.code));
+    let n = 0;
+    chaseTeams.forEach(code => { if (onBoard.has(code) && !soldTeams.has(code)) n++; });
+    c.textContent = String(n);
+  }
 }
 
   function updateSoldList(){
@@ -4014,7 +4335,7 @@ function resetAll(){
     incrementBreak();
   }
 
- const SPORT_ORDER = ["nfl","nba","mlb","soccer","custom"];
+ const SPORT_ORDER = ["repack","nfl","nba","mlb","soccer","custom"];
 
   function cycleSport(){
     const idx = SPORT_ORDER.indexOf(currentBreakType);
@@ -4055,6 +4376,7 @@ function resetAll(){
   }
   const MIN_NAME_SUB = 4;
 function inferCodeFromTitle(title, sportHint){
+  if (currentBreakType === "repack") return resolveRepackTile({ title: title, sport: sportHint }) || null;
   const rawTitle = String(title || "").trim();
   const t = norm(rawTitle);
   if (!t) return null;
@@ -4137,6 +4459,7 @@ function inferCodeFromTitle(title, sportHint){
   }
 
   for (const k of Object.keys(breakTypes)){
+    if (breakTypes[k].locked) continue;
     const list = breakTypes[k].teams || [];
     for (const tm of list){
       const code = String(tm.code || '').toUpperCase().trim();
@@ -4151,6 +4474,7 @@ function inferCodeFromTitle(title, sportHint){
   for (const tok of tokens){
     if (tok.length < 2 || tok.length > 4) continue;
     for (const k of Object.keys(breakTypes)){
+      if (breakTypes[k].locked) continue;
       const list = breakTypes[k].teams || [];
       for (const tm of list){
         const code = String(tm.code || '').toUpperCase().trim();
@@ -4218,7 +4542,47 @@ function setSSEStatus(state, msg){
   text.textContent = msg || state || "off";
 }
 
+/* 2026-12-14 REPACK RESOLVER. The board mixes sports and the same code means different
+   teams in different sports (ATL = Falcons, Hawks, Braves), so a bare code can never pick a
+   tile. Rules, in order:
+     1. MISC only by exact code or exact title.
+     2. A code WITH a usable sport (nfl / nba / mlb) matches only the tile of that sport and
+        code (or its alt code). A Falcons sale (nfl ATL) therefore never marks the Braves.
+        If that pair is not on the board the answer is "no tile", the title is NOT consulted
+        (a title like "Bears/Bulls" must not mark Bulls on the back of a Bears code).
+     3. With no code, or no usable sport, the TITLE decides: whole-word match on the tile's
+        full name, then city nickname aliases, then the nickname alone. A bare code with no
+        sport is not trusted.
+   Returns the tile code or "" (the caller queues the buyer for manual assignment). */
+function resolveRepackTile(data){
+  const tiles = (breakTypes.repack && breakTypes.repack.teams) || [];
+  const code = String(data?.code || data?.teamCode || data?.team || "").trim().toUpperCase();
+  const sportRaw = String(data?.sport || data?.breakType || "").trim().toLowerCase();
+  const sport = (sportRaw === "nfl" || sportRaw === "nba" || sportRaw === "mlb") ? sportRaw : "";
+  const t = norm(data?.title || data?.itemTitle || data?.listingTitle || "");
+
+  if (code === "MISC" || t === "misc") return "MISC";
+
+  if (code && sport){
+    const hit = tiles.find(x => x.sport === sport && (x.code === code || (x.alt || []).indexOf(code) >= 0));
+    return hit ? hit.code : "";
+  }
+
+  if (!t) return "";
+  const cands = [];
+  tiles.forEach(x => {
+    if (x.code === "MISC") return;
+    (x.aliases || []).forEach(a => cands.push({ code: x.code, alias: norm(a) }));
+  });
+  cands.sort((p, q) => q.alias.length - p.alias.length);   // longest alias wins
+  const found = cands.filter(c => c.alias && hasWord(t, c.alias));
+  if (!found.length) return "";
+  const winners = new Set(found.filter(c => c.alias.length === found[0].alias.length).map(c => c.code));
+  return winners.size === 1 ? found[0].code : "";          // two different teams tied = ambiguous, no guess
+}
+
 function getCodeFromPayload(data){
+  if (currentBreakType === "repack") return resolveRepackTile(data);
   return String(data?.code || data?.teamCode || data?.team || "").trim().toUpperCase();
 }
 
@@ -4419,7 +4783,7 @@ function startSSE(){
   overlay: OVERLAY_ID,
   channel: getChannel(),
   breakId: computeBreakId(),
-  sport: currentBreakType,
+  sport: currentBreakType === "repack" ? "nil" : currentBreakType,
   ts: Date.now()
 })
       });
@@ -4561,7 +4925,7 @@ function handleSSEEvent(data){
     }
 
     // if payload explicitly says another supported sport, switch board
-    if (sport && breakTypes[sport] && sport !== currentBreakType){
+    if (sport && breakTypes[sport] && sport !== currentBreakType && currentBreakType !== "repack"){
       currentBreakType = sport;
       buildLayout();
     }
@@ -4855,7 +5219,7 @@ function exportSoldListTSV(){
 if (qSport && breakTypes[qSport]) {
   currentBreakType = qSport;
 } else {
-  currentBreakType = "nfl";
+  currentBreakType = "repack";   // 2026-12-14: the repack board is the default view
 }
 
 if (currentBreakType === "custom" && !getCustomEntries().length) {
@@ -4967,6 +5331,12 @@ if (e.target === m){
     <div class="ticker-editor" style="flex-direction:column;">
       <textarea id="tickerModalTextarea" placeholder="Enter ticker text. Use • to separate items.&#10;Example: LEGENDS HOBBY • GREAT PULLS • GOOD LUCK"></textarea>
 
+      <div class="promo-opt-row">
+        <button class="btn secondary" style="padding:8px 10px; font-size:12px;" onmousedown="event.preventDefault()" onclick="highlightTickerSelection()">HIGHLIGHT SELECTION</button>
+        <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="clearTickerHighlights()">CLEAR HIGHLIGHTS</button>
+        <span style="font-size:11px; font-weight:700; opacity:0.85;">Select words above, click HIGHLIGHT SELECTION, then APPLY. Or wrap words in *stars*.</span>
+      </div>
+
       <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">
         <div class="btn ghost" style="padding:8px 10px; font-size:12px; cursor:default;">SPEED</div>
         <input id="tickerSpeedSlider" type="range" min="10" max="400" step="5" style="flex:1;">
@@ -4977,6 +5347,24 @@ if (e.target === m){
       <div class="promo-opt-row">
         <label><input type="checkbox" id="tickerScrollChk" checked> SCROLL THE TICKER</label>
         <span style="font-size:11px; font-weight:700; opacity:0.85;">Uncheck to hold one static message in place.</span>
+      </div>
+
+      <!-- 2026-12-16: ticker text style. Live, saved as you change it. -->
+      <div class="promo-opt-row">
+        <span class="style-lab">FONT SIZE</span>
+        <input id="tkSizeRange" type="range" min="12" max="44" step="1" oninput="setTextStyle('tkSize', this.value)">
+        <div id="tkSizeVal" class="btn ghost" style="padding:8px 10px; font-size:12px; cursor:default;">22 px</div>
+      </div>
+      <div class="promo-opt-row">
+        <span class="style-lab">FONT COLOR</span>
+        <input id="tkColorIn" type="color" value="#ffffff">
+      </div>
+      <div class="promo-opt-row">
+        <span class="style-lab">HIGHLIGHT COLOR (selected words)</span>
+        <input id="tkHlIn" type="color" value="#f8e337">
+      </div>
+      <div class="promo-opt-row">
+        <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="resetTextStyle('tk')">RESET TICKER STYLE</button>
       </div>
     </div>
 
@@ -5017,6 +5405,26 @@ if (e.target === m){
       <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="triggerPromoBgBrowse()">REPLACE TEXT BANNER BACKGROUND</button>
       <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="resetPromoBg()">RESET BACKGROUND</button>
       <input class="custom-hidden-file" id="promoBgFile" type="file" accept="image/*" onchange="handlePromoBgFile(event)">
+    </div>
+
+    <!-- 2026-12-16: promo banner text style. Live, saved as you change it. Applies to the text
+         banner only; uploaded banner art is never drawn over. -->
+    <div class="promo-opt-row">
+      <span class="style-lab">FONT SIZE</span>
+      <input id="pmSizeRange" type="range" min="14" max="60" step="1" oninput="setTextStyle('pmSize', this.value)">
+      <div id="pmSizeVal" class="btn ghost" style="padding:8px 10px; font-size:12px; cursor:default;">26 px</div>
+    </div>
+    <div class="promo-opt-row">
+      <span class="style-lab">FONT COLOR</span>
+      <input id="pmColorIn" type="color" value="#ffffff">
+    </div>
+    <div class="promo-opt-row">
+      <span class="style-lab">GLOW COLOR</span>
+      <input id="pmGlowIn" type="color" value="#f8e337">
+    </div>
+    <div class="promo-opt-row">
+      <label><input type="checkbox" id="pmGlowChk" checked onchange="setTextStyle('pmGlowOn', this.checked)"> GLOW ON</label>
+      <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="resetTextStyle('pm')">RESET PROMO STYLE</button>
     </div>
 
     <div class="promo-status" id="promoStatus"></div>
