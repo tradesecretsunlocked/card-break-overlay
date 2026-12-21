@@ -2119,6 +2119,41 @@ function splitCsvLine(line){
   out.push(cur);
   return out;
 }
+/* 2026-12-21 Mike: CSV text must be cleaned when it enters the box, not only when tiles are drawn.
+   Reads quote-aware records (a quoted name may span lines), drops wrapping quotes (also doubled or tripled ones from some exports),
+   turns commas inside a quoted name into spaces so it stays one spot, and rewrites one clean line per spot.
+   A plain typed line like "Umbreon VMAX, Umbreon" is untouched: extra columns stay as aliases. */
+function stripWrapQuotes(v){
+  let t = String(v == null ? "" : v).trim();
+  for (let i = 0; i < 4; i++){
+    const m = t.match(/^["'\u201C\u201D\u201E\u2018\u2019]+([\s\S]*?)["'\u201C\u201D\u201E\u2018\u2019]+$/);
+    if (m && m[1].trim()) t = m[1].trim();
+    else break;
+  }
+  return t.replace(/^["\u201C\u201D]+(?=\S)(?![^"\u201C\u201D]*["\u201C\u201D])/, "").trim();
+}
+function normalizeCustomEntriesText(raw){
+  const text = String(raw || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const records = []; let fields = []; let cur = ""; let q = false; let wasQ = false;
+  const endField = () => { fields.push({ v: cur, quoted: wasQ }); cur = ""; wasQ = false; };
+  const endRec = () => { endField(); records.push(fields); fields = []; };
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if (q){
+      if (ch === '"'){ if (text[i+1] === '"'){ cur += '"'; i++; } else q = false; }
+      else if (ch === "\n") cur += " ";
+      else cur += ch;
+    } else if (ch === '"' && cur.trim() === ""){ q = true; wasQ = true; cur = ""; }
+    else if (ch === ",") endField();
+    else if (ch === "\n") endRec();
+    else cur += ch;
+  }
+  endRec();
+  return records.map(fs => fs.map(f => {
+    let v = f.quoted ? f.v.replace(/\s*,\s*/g, " ") : f.v;
+    return stripWrapQuotes(v).replace(/\s+/g, " ").trim();
+  }).filter(Boolean).join(", ")).filter(Boolean).join("\n");
+}
 function parseCustomEntries(raw){
   const text = String(raw || "").replace(/^\uFEFF/, "").replace(/\r/g, "").trim();
   if (!text) return [];
@@ -2127,7 +2162,7 @@ function parseCustomEntries(raw){
 
   return lines.map((line, idx) => {
     const aliases = splitCsvLine(line)
-      .map(x => String(x || "").replace(/^[\u201C\u201D\s]+|[\u201C\u201D\s]+$/g, "").trim())
+      .map(x => stripWrapQuotes(x))
       .filter(Boolean);
 
     const label = aliases[0] || `Custom ${idx + 1}`;
@@ -2199,7 +2234,9 @@ function applyCustomEntriesFromModal(){
   const ti = document.getElementById("customEntriesTitleInput");
   if (!ta || !ti) return;
 
-  saveCustomEntriesRaw(ta.value || "");
+  const cleaned = normalizeCustomEntriesText(ta.value || "");
+  ta.value = cleaned;
+  saveCustomEntriesRaw(cleaned);
   saveCustomTitle(ti.value || "PLAYER BREAK");
 
   if (currentBreakType === "custom") {
@@ -2220,7 +2257,7 @@ function handleCustomFileImport(evt){
 
   const reader = new FileReader();
   reader.onload = function(e){
-    const text = String(e.target?.result || "");
+    const text = normalizeCustomEntriesText(String(e.target?.result || ""));
     const ta = document.getElementById("customEntriesTextarea");
     if (ta) ta.value = text;
   };
@@ -3730,6 +3767,8 @@ function buildExportTSV(){
     if (e.key === null || e.key === LS.UI){ applyUI(); applyPrizes(); }
     if (e.key === null || e.key === LS.SOLD_FLOAT) applySoldFloat();
     if (e.key === null || e.key === LS.SCORES) applyScoresChange();
+    // 2026-12-21: spot list edited in the OBS dock (where Cmd+V works) must reach the live source without a manual refresh.
+    if ((e.key === null || e.key === LS.CUSTOM_ENTRIES || e.key === LS.CUSTOM_TITLE) && currentBreakType === "custom"){ try{ buildLayout(); }catch(_){} }
   });
 
 
