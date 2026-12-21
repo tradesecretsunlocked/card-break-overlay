@@ -782,7 +782,16 @@
 
  
 
+    /* 2026-12-21 Mike: show the first chars of the spot name so each sold row reads as "what sold + who bought". Buyer box takes the rest and may clip. */
+    .sold-team-name{
+      display:block; flex:0 1 auto; min-width:0; max-width:58%;
+      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+      font-size:13px; font-weight:900; letter-spacing:.2px; line-height:1;
+      color:#bfe6ff; text-transform:uppercase; text-shadow:0 1px 2px rgba(0,0,0,.7);
+    }
+    .sold-team-name:empty{ display:none; }
     .sold-buyer-input{
+      flex:1 1 0; min-width:44px;
       font-size: 20px;
       border: 2px solid rgba(41,182,255,0.28);
       border-radius: 4px;
@@ -1505,8 +1514,8 @@
       box-shadow:0 0 14px rgba(41,182,255,.45), inset 0 0 0 1px rgba(0,0,0,.6); }
     .cam-window{ position:relative; overflow:hidden; }
     .cam-bg{ position:absolute; inset:0; z-index:0; overflow:hidden; border-radius:8px; pointer-events:none; background:#000; }
-    .cam-bg video, .cam-bg img{ width:100%; height:100%; object-fit:cover; object-position:50% 0; display:block; }
-    .cam-window.video{ width:100%; height:var(--vidH,450px); aspect-ratio:auto; }   /* Mike 2026-12-11: video layout was too tall, shorter box, background crops at the bottom */
+    .cam-bg video, .cam-bg img{ width:100%; height:100%; object-fit:cover; object-position:50% 18%; display:block; }   /* 2026-12-21: centre the crop so the logo stays whole in the shorter box */
+    .cam-window.video{ width:100%; height:var(--vidH,340px); aspect-ratio:auto; }   /* Mike 2026-12-11: video layout was too tall, shorter box, background crops at the bottom. 2026-12-21: shorter again, 450 to 340, exact 16:9 not needed */
     .cam-board{ display:grid; grid-template-columns:1fr var(--camW,533px) 1fr; gap:6px; height:var(--camH,300px); }
     .cam-board .cam-window{ height:var(--camH,300px); }
     .cam-panel{ overflow:hidden; height:var(--camH,300px); position:relative; }
@@ -1523,7 +1532,7 @@
     body.layout-video .controls-row .stat-box,
     body.layout-video .controls-row .prize-stack,
     body.layout-video .controls-row #prizeMain{ display:none !important; }
-    body.layout-video .controls-row .promo-box{ height:96px; min-height:96px; flex:1 1 100%; }
+    body.layout-video .controls-row .promo-box{ height:84px; min-height:84px; flex:1 1 100%; }
     /* prizes are retired for BeeBee (Mike 2026-12-11): the promo banner takes the whole middle of the stat row */
     .controls-row .prize-stack, .controls-row #prizeMain{ display:none !important; }
     /* Mike 2026-12-11: Remaining | promo banner | Sold, always (the old prize rules put Sold ahead of the promo) */
@@ -2143,6 +2152,13 @@ function makeCustomTeamDiv(team){
   d.appendChild(txt);
 
   if (soldTeams.has(team.code)) d.classList.add("sold");
+  // 2026-12-21: custom tiles now carry the chase class and chip so a chase survives every re-render
+  if (chaseTeams.has(team.code)) d.classList.add("chase");
+  const chip = document.createElement("div");
+  chip.className = "chase-chip";
+  chip.textContent = "CHASE";
+  if (!chaseTeams.has(team.code)) chip.style.display = "none";
+  d.appendChild(chip);
   return d;
 }
 
@@ -2516,10 +2532,20 @@ function buildChaseSelector(){
   const grid = document.getElementById("chaseTeamGrid");
   if (!grid) return;
   grid.innerHTML = "";
-  const teams = currentTileList();
+  // 2026-12-21 Mike: the selector showed nothing for custom spots (it read breakTypes, which is empty now that the NFL/NBA boards are gone)
+  const isCustom = currentBreakType === "custom";
+  const teams = isCustom ? getCustomEntries() : currentTileList();
+  if (!teams.length){
+    const empty = document.createElement("div");
+    empty.style.cssText = "grid-column:1/-1; padding:14px; text-align:center; font-weight:800; opacity:.8;";
+    empty.textContent = "No spots yet. Add spots with the SPOTS button first.";
+    grid.appendChild(empty);
+    return;
+  }
   teams.forEach(team => {
     const btn = document.createElement("button");
-    btn.textContent = team.code;
+    btn.textContent = isCustom ? String(team.code || "").replace(/^C/i, "") : team.code;
+    if (isCustom) btn.title = team.label || team.name || "";
     btn.className = "btn";
     btn.style.cssText = "padding:6px 4px; font-size:12px; font-weight:900;";
     if (chaseTeams.has(team.code)){
@@ -2826,14 +2852,26 @@ if (team.image){
   spacer.style.display = "flex";
   spacer.style.alignItems = "center";
   spacer.style.justifyContent = "center";
+  // 2026-12-21 Mike: spot numbers were not showing in the sold list. Custom spot codes are C1, C2 ... so the number is the code without the C.
+  const spotNum = String(team.code || "").replace(/^C/i, "");
   spacer.style.color = "#fff";
-  spacer.style.fontSize = "10px";
-  spacer.textContent = "#";
+  spacer.style.fontSize = spotNum.length > 2 ? "13px" : "16px";
+  spacer.style.fontWeight = "900";
+  spacer.style.minWidth = "26px";
+  spacer.style.width = "auto";
+  spacer.style.padding = "0 5px";
+  spacer.style.background = "linear-gradient(180deg,#29b6ff,#0b6fb8)";
+  spacer.style.textShadow = "0 1px 2px rgba(0,0,0,.6)";
+  spacer.style.flex = "0 0 auto";
+  spacer.title = team.label || team.name || "";
+  spacer.textContent = spotNum;
   row.appendChild(spacer);
 }
 
       const name = document.createElement("span");
       name.className = "sold-team-name";
+      name.textContent = String(team.label || team.name || "");
+      name.title = name.textContent;
      
       row.appendChild(name);
 
@@ -3991,8 +4029,8 @@ function buildExportTSV(){
 
 
   // ===== Video layout camera box height (the box is full width; a shorter box crops the background at the bottom) =====
-  const VID_H_DEFAULT = 450;
-  function loadVidH(){ const n = parseInt(wlsGet(LS.VID_H, String(VID_H_DEFAULT)), 10); return Number.isFinite(n) ? Math.max(260, Math.min(620, n)) : VID_H_DEFAULT; }
+  const VID_H_DEFAULT = 340;
+  function loadVidH(){ const n = parseInt(wlsGet(LS.VID_H, String(VID_H_DEFAULT)), 10); return Number.isFinite(n) ? Math.max(200, Math.min(620, n)) : VID_H_DEFAULT; }
   function applyVidH(){
     const h = loadVidH();
     document.documentElement.style.setProperty("--vidH", h + "px");
@@ -4204,6 +4242,37 @@ initSoldPanelDrag();
     if (automationEnabled()) startSSE();
     else setSSEStatus('error','missing bridge');
 
+/* Paste helper for OBS Interact: some OBS builds route Ctrl+V to the OBS main window
+   (pasting a source) instead of the page. This button reads the clipboard directly. */
+async function pasteCustomFromClipboard(){
+  const ta = document.getElementById("customEntriesTextarea");
+  const st = document.getElementById("customPasteStatus");
+  const say = (m) => { if (st) st.textContent = m; };
+  if (!ta) return;
+  let txt = "";
+  try{
+    if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("no clipboard api");
+    txt = await navigator.clipboard.readText();
+  }catch(_){
+    say("Clipboard blocked here. Use IMPORT CSV / TXT, or right-click the box and choose Paste.");
+    ta.focus();
+    return;
+  }
+  if (!txt){ say("Clipboard is empty."); return; }
+  const a = ta.selectionStart, b = ta.selectionEnd;
+  const hasSel = typeof a === "number" && (ta.value.length > 0) && document.activeElement === ta;
+  if (hasSel) ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b);
+  else ta.value = ta.value ? (ta.value.replace(/\s+$/,"") + "\n" + txt) : txt;
+  say("Pasted " + txt.split(/\r?\n/).filter(l => l.trim()).length + " lines.");
+}
+window.pasteCustomFromClipboard = pasteCustomFromClipboard;
+["customEntriesTextarea","customEntriesTitleInput","tickerModalTextarea","promoModalTextarea"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("keydown", (e) => {
+    const k = (e.key || "").toLowerCase();
+    if (((e.ctrlKey || e.metaKey) && (k === "v" || k === "c" || k === "x" || k === "a")) || (e.shiftKey && k === "insert")) e.stopPropagation();
+  }, true);
+});
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   closeTickerEditor();
@@ -4424,6 +4493,8 @@ if (e.target === m){
 
     <div class="custom-upload-row">
       <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="triggerCustomFileImport()">IMPORT CSV / TXT</button>
+      <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="pasteCustomFromClipboard()">PASTE FROM CLIPBOARD</button>
+      <span id="customPasteStatus" class="ticker-hint" style="margin:0;"></span>
       <input class="custom-hidden-file" id="customEntriesFile" type="file" accept=".csv,.txt" onchange="handleCustomFileImport(event)">
     </div>
 
@@ -4458,8 +4529,8 @@ if (e.target === m){
     <div class="ticker-hint">The background fills the camera box and sits behind your camera in OBS, so keep the camera source above this browser source. NONE leaves the box see-through.</div>
     <div class="promo-look-row">
       <div class="btn ghost" style="padding:8px 10px; font-size:12px; cursor:default; min-width:64px;">VIDEO HEIGHT</div>
-      <input id="vidHSlider" type="range" min="260" max="620" step="10" style="flex:1;">
-      <div id="vidHValue" class="btn ghost" style="padding:8px 10px; font-size:12px; cursor:default; min-width:48px;">450px</div>
+      <input id="vidHSlider" type="range" min="200" max="620" step="10" style="flex:1;">
+      <div id="vidHValue" class="btn ghost" style="padding:8px 10px; font-size:12px; cursor:default; min-width:48px;">340px</div>
     </div>
     <div class="ticker-hint">Video layout only. The box stays full width; a lower height crops the bottom of the background.</div>
     <div class="promo-look-row">
@@ -4531,7 +4602,7 @@ if (e.target === m){
       padding:10px 0;
     "></div>
     <div class="ticker-hint">
-      Click teams to mark as chase. Hit APPLY to update the board, chase tiles shimmer gold.
+      Click spot numbers to mark as chase (hover for the spot name). Hit APPLY to update the board, chase tiles shimmer.
     </div>
   </div>
 </div>
