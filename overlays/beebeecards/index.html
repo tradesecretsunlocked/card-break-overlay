@@ -2103,16 +2103,31 @@ function saveCustomTitle(v){
   localStorage.setItem(LS.CUSTOM_TITLE, String(v || "PLAYER BREAK").trim());
 }
 
+/* 2026-12-21 Mike: CSV imports showed literal quote marks around some names. Spreadsheets quote any field with a comma or quote.
+   Split on commas that are outside quotes, drop the wrapping quotes, turn "" into ". */
+function splitCsvLine(line){
+  const out = []; let cur = ""; let q = false;
+  for (let i = 0; i < line.length; i++){
+    const ch = line[i];
+    if (q){
+      if (ch === '"'){ if (line[i+1] === '"'){ cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if (ch === '"'){ q = true; }
+    else if (ch === ","){ out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
 function parseCustomEntries(raw){
-  const text = String(raw || "").replace(/\r/g, "").trim();
+  const text = String(raw || "").replace(/^\uFEFF/, "").replace(/\r/g, "").trim();
   if (!text) return [];
 
   const lines = text.split("\n").map(s => s.trim()).filter(Boolean);
 
   return lines.map((line, idx) => {
-    const aliases = line
-      .split(",")
-      .map(x => String(x || "").trim())
+    const aliases = splitCsvLine(line)
+      .map(x => String(x || "").replace(/^[\u201C\u201D\s]+|[\u201C\u201D\s]+$/g, "").trim())
       .filter(Boolean);
 
     const label = aliases[0] || `Custom ${idx + 1}`;
@@ -4242,37 +4257,6 @@ initSoldPanelDrag();
     if (automationEnabled()) startSSE();
     else setSSEStatus('error','missing bridge');
 
-/* Paste helper for OBS Interact: some OBS builds route Ctrl+V to the OBS main window
-   (pasting a source) instead of the page. This button reads the clipboard directly. */
-async function pasteCustomFromClipboard(){
-  const ta = document.getElementById("customEntriesTextarea");
-  const st = document.getElementById("customPasteStatus");
-  const say = (m) => { if (st) st.textContent = m; };
-  if (!ta) return;
-  let txt = "";
-  try{
-    if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error("no clipboard api");
-    txt = await navigator.clipboard.readText();
-  }catch(_){
-    say("Clipboard blocked here. Use IMPORT CSV / TXT, or right-click the box and choose Paste.");
-    ta.focus();
-    return;
-  }
-  if (!txt){ say("Clipboard is empty."); return; }
-  const a = ta.selectionStart, b = ta.selectionEnd;
-  const hasSel = typeof a === "number" && (ta.value.length > 0) && document.activeElement === ta;
-  if (hasSel) ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b);
-  else ta.value = ta.value ? (ta.value.replace(/\s+$/,"") + "\n" + txt) : txt;
-  say("Pasted " + txt.split(/\r?\n/).filter(l => l.trim()).length + " lines.");
-}
-window.pasteCustomFromClipboard = pasteCustomFromClipboard;
-["customEntriesTextarea","customEntriesTitleInput","tickerModalTextarea","promoModalTextarea"].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) el.addEventListener("keydown", (e) => {
-    const k = (e.key || "").toLowerCase();
-    if (((e.ctrlKey || e.metaKey) && (k === "v" || k === "c" || k === "x" || k === "a")) || (e.shiftKey && k === "insert")) e.stopPropagation();
-  }, true);
-});
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   closeTickerEditor();
@@ -4493,8 +4477,6 @@ if (e.target === m){
 
     <div class="custom-upload-row">
       <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="triggerCustomFileImport()">IMPORT CSV / TXT</button>
-      <button class="btn ghost" style="padding:8px 10px; font-size:12px;" onclick="pasteCustomFromClipboard()">PASTE FROM CLIPBOARD</button>
-      <span id="customPasteStatus" class="ticker-hint" style="margin:0;"></span>
       <input class="custom-hidden-file" id="customEntriesFile" type="file" accept=".csv,.txt" onchange="handleCustomFileImport(event)">
     </div>
 
@@ -4505,6 +4487,7 @@ if (e.target === m){
     </div>
     <div class="ticker-hint">
       One entry per line, or import a CSV/TXT file. First column is used for tile text.
+      <br>OBS note: on a Mac, Cmd+V is taken by OBS itself (it pastes a source). To paste here, open this overlay URL in OBS View &gt; Docks &gt; Custom Browser Docks, or use IMPORT CSV / TXT.
     </div>
   </div>
 </div>
