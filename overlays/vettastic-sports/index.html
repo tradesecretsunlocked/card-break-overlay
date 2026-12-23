@@ -2558,6 +2558,98 @@ body:not(.view-list) .popup-mask.show .popup .popup-actions{ position:sticky !im
 .popup button{ font-size:16px; }
 .popup .vt-cf-hex{ font-size:17px !important; }
 .vt-file-row input[type=file]{ font-size:15px !important; }
+
+/* =========================================================================
+   VETTASTIC round 8 (2026-12-22): Specialty spots (1-8) and PAIRS layout
+========================================================================= */
+.vt-nfl-only, .vt-pairs-only{ display:none !important; }
+body[data-sport="NFL"] .vt-nfl-only{ display:inline-flex !important; align-items:center; justify-content:center; }
+body[data-sport="NFL-PAIRS"] .vt-pairs-only{ display:inline-flex !important; align-items:center; justify-content:center; }
+body[data-sport="NFL-PAIRS"] #chaserPopupBtn, body[data-sport="NFL-PAIRS"] #exportTSVBtn{ display:none !important; }
+.sold-controls .btn.vt-spec-on{ background:linear-gradient(180deg,#f4fffb,#59d6bd) !important; color:#05221c !important; text-shadow:none !important; }
+
+/* ticker row wrapper: invisible unless specialty spots flank the ticker */
+#vtTickRow{ display:block; }
+#vtSpecL, #vtSpecR, #vtSpecCenter{ display:none; }
+body.vt-spec-t #vtTickRow{ display:flex; align-items:stretch; gap:4px; margin:2px 0; height:var(--vtTickH,50px); }
+body.vt-spec-t #vtTickRow .ticker{ flex:1 1 auto; min-width:0; width:auto !important; height:auto !important; margin:0 !important; }
+body.vt-spec-t #vtSpecL, body.vt-spec-t #vtSpecR{ display:flex; gap:4px; flex:0 0 auto; }
+body.vt-spec-t .vt-promo{ height:var(--vtPromoH,91px); }
+body.vt-spec-t #vtSpecL .team, body.vt-spec-t #vtSpecR .team{ width:100px; height:100% !important; min-height:0; flex:0 0 auto; }
+
+/* 1 to 2 specialty spots: tiles sit at the bottom of the centre column */
+body.vt-spec-c #vtSpecCenter{ display:flex; gap:5px; justify-content:center; width:100%; margin-top:1px; flex:0 0 auto; }
+body.vt-spec-c #vtSpecCenter .team{ width:calc(50% - 3px); height:56px !important; min-height:0; flex:0 0 auto; }
+body.vt-spec-c1 #vtSpecCenter .team{ width:64%; }
+body.vt-spec-c .vt-uprights{ height:150px !important; }
+body.vt-spec-c .vt-statrow .stat-box{ min-height:38px !important; }
+body.vt-spec-c .vt-statrow .stat-box .value{ font-size:19px !important; }
+body.vt-spec-c .vt-btnrow .btn{ min-height:28px !important; }
+
+/* 5 to 8 specialty spots: one extra row under each conference grid, tiles shrink to fit */
+.vt-spec-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-top:5px; height:var(--team-height); width:100%; }
+.vt-spec-grid .team{ height:100% !important; min-height:0; }
+
+/* specialty tile look */
+.team.vt-spec{ overflow:hidden; border:1px solid rgba(254,222,38,.75) !important; }
+.team.vt-spec .vt-spec-bg{ position:absolute; inset:0; z-index:0; background-size:cover; background-position:center; }
+.team.vt-spec .team-label{ display:none !important; }
+.team.vt-spec .fallback-code{ z-index:2; align-items:flex-end; justify-content:center; padding:3px 4px !important; font-size:14px !important; line-height:1.03 !important; letter-spacing:.2px !important; word-break:break-word; overflow:hidden;
+  background:linear-gradient(0deg,rgba(0,0,0,.62),rgba(0,0,0,.04) 70%); }
+.team.vt-spec.sold .vt-spec-bg{ opacity:.2; filter:grayscale(1) brightness(.5); }
+.team.vt-spec.sold .fallback-code{ opacity:.35 !important; }
+.sold-list .team.vt-spec .fallback-code{ font-size:10px !important; align-items:center; }
+
+/* pairs board */
+.vt-pair-division{ width:100%; }
+.vt-pair-grid{ display:grid; grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(4,var(--team-height)); gap:5px; width:100%; }
+.vt-pair-grid .team{ display:flex !important; flex-direction:row; align-items:center; gap:5px; padding:3px 6px !important; height:100% !important; min-height:0; overflow:hidden; }
+.team.vt-pair .vt-pair-num{ position:absolute; left:3px; top:1px; z-index:3; font-size:9px; font-weight:1000; color:#fede26; opacity:.9; }
+.team.vt-pair .vt-pair-logos{ position:relative; z-index:2; display:flex; align-items:center; gap:2px; flex:0 0 auto; }
+.team.vt-pair .vt-pair-logos img{ position:relative; width:42px !important; height:42px !important; object-fit:contain; filter:drop-shadow(0 2px 4px rgba(0,0,0,.6)); flex:0 0 auto; }
+.team.vt-pair .vt-pair-logos i{ font-style:normal; font-size:12px; font-weight:1000; color:#fff; opacity:.8; }
+.team.vt-pair .vt-pair-name{ position:relative; z-index:2; flex:1 1 auto; min-width:0; font-size:16px; font-weight:1000; line-height:1.0; letter-spacing:.3px; text-transform:uppercase; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.8);
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+.team.vt-pair .team-label{ display:none !important; }
+.team.vt-pair.sold .vt-pair-logos, .team.vt-pair.sold .vt-pair-name{ display:none !important; }
+.team.vt-pair .vt-pair-bg{ display:none; }
+.team.vt-pair.sold .vt-pair-bg{ display:flex; position:absolute; inset:0; z-index:1; align-items:center; justify-content:space-around; padding:0 8px; pointer-events:none; }
+.team.vt-pair.sold .vt-pair-bg span{ display:block; width:56px; height:56px; background-size:contain; background-repeat:no-repeat; background-position:center; opacity:.62; filter:drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+.team.vt-pair.sold::after{ background:transparent !important; content:'' !important; }
+.team.vt-pair.sold .team-buyer{ z-index:4; }
+.team.vt-pair .team-buyer{ font-size:13px !important; left:4px; right:4px; bottom:2px; padding:1px 4px; }
+.vt-pair-empty{ border:1px dashed rgba(255,255,255,.28); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:900; letter-spacing:1px; color:rgba(255,255,255,.4); cursor:pointer; background:rgba(0,0,0,.25); }
+.sold-list.sold-team-style .team.vt-pair{ grid-template-columns:76px 1fr !important; }
+.sold-list.sold-team-style .team.vt-pair .vt-pair-logos img{ width:22px !important; height:22px !important; }
+.sold-list.sold-team-style .team.vt-pair .vt-pair-name{ font-size:10px; }
+
+/* modals */
+.vt-spec-pop, .vt-pairs-pop{ width:min(1000px,96vw) !important; max-width:96vw !important; }
+.vt-spec-pop .vt-g2{ display:grid; grid-template-columns:1fr 1fr; gap:0 18px; align-items:start; }
+.vt-sp-row{ display:grid; grid-template-columns:34px 1fr; gap:4px 8px; align-items:center; padding:6px 0; border-top:1px solid rgba(255,255,255,.12); }
+.vt-sp-num{ font-size:18px; font-weight:1000; color:#fede26; text-align:center; }
+.vt-sp-ctl{ display:flex; gap:6px; align-items:center; min-width:0; }
+.vt-sp-ctl input[type=text]{ flex:1; min-width:0; }
+.vt-sp-ctl input[type=file]{ flex:1; min-width:0; padding:4px 6px !important; font-size:14px !important; }
+.vt-sp-thumb{ width:44px; height:30px; border-radius:6px; border:1px solid rgba(255,255,255,.35); background:#0b1020 center/cover no-repeat; flex:0 0 auto; }
+.vt-sp-mini{ min-height:36px !important; padding:0 10px !important; font-size:14px !important; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:#0b1020; color:#fff; cursor:pointer; font-weight:900; }
+.vt-pr-chips{ display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin:8px 0; }
+.vt-pr-chip{ position:relative; display:flex; align-items:center; gap:5px; padding:5px 6px; border-radius:10px; border:2px solid rgba(255,255,255,.3); background:#0b1020; color:#fff; font-size:15px; font-weight:1000; cursor:pointer; min-height:42px; }
+.vt-pr-chip img{ width:26px; height:26px; object-fit:contain; flex:0 0 auto; }
+.vt-pr-chip.sel{ border-color:#fede26; background:linear-gradient(180deg,#436DEA,#1d2f7a); }
+.vt-pr-chip.paired{ opacity:.38; cursor:default; }
+.vt-pr-chip .pn{ position:absolute; right:3px; top:0; font-size:10px; color:#fede26; }
+.vt-pr-list{ display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; margin-top:6px; }
+.vt-pr-row{ display:flex; align-items:center; gap:6px; min-width:0; }
+.vt-pr-row .pn{ width:26px; font-size:15px; font-weight:1000; color:#fede26; text-align:right; flex:0 0 auto; }
+.vt-pr-row img{ width:24px; height:24px; object-fit:contain; flex:0 0 auto; }
+.vt-pr-row input{ flex:1; min-width:0; }
+.vt-pr-count{ font-size:16px; font-weight:1000; margin-top:6px; }
+.vt-pr-warn{ color:#ffb36b; font-size:15px; font-weight:900; margin-top:4px; }
+@media (max-width:700px){ .vt-pr-chips{ grid-template-columns:repeat(4,1fr); } .vt-pr-list, .vt-spec-pop .vt-g2{ grid-template-columns:1fr; } }
+.sold-list.sold-team-style .team.vt-pair .vt-pair-name{ display:none !important; }
+.sold-list.sold-team-style .team.vt-pair .vt-pair-logos{ grid-column:1; }
+.sold-list.sold-team-style .team.vt-pair .sold-buyer-input, .sold-list.sold-team-style .team.vt-spec .sold-buyer-input{ grid-column:2; }
   </style>
 </head>
 <body data-sport="NFL">
@@ -2660,6 +2752,9 @@ body:not(.view-list) .popup-mask.show .popup .popup-actions{ position:sticky !im
           <button class="btn" type="button" onclick="openBoxPopup()">Box Label</button>
           <button class="btn" type="button" onclick="openPromoPopup()">Promo</button>
           <button class="btn" type="button" onclick="openEdgePopup()">Edge BG</button>
+          <button class="btn vt-nfl-only" type="button" id="vtSpecQuick" onclick="vtSpecQuickToggle()">Spec: OFF</button>
+          <button class="btn vt-nfl-only" type="button" onclick="vtOpenSpec()">Specialty</button>
+          <button class="btn vt-pairs-only" type="button" onclick="vtOpenPairs()">Pairs</button>
          <button class="btn" type="button" id="exportTSVBtn" style="display:none">Export TSV</button>
 <button class="btn" type="button" id="chaserPopupBtn">Chasers</button>
           <button class="btn" type="button" id="soldListBtn" onclick="vtToggleSoldListHidden()">Sold List</button>
@@ -3168,7 +3263,7 @@ function yyyymmddLocal(d = new Date()){
 }
 function normalizeSport(v){
   const x = String(v || '').toLowerCase().trim();
-  return ['nfl','custom'].includes(x) ? x : '';
+  return ['nfl','nfl-pairs','custom'].includes(x) ? x : '';
 }
 function getSportFamily(v = currentBreakType){
   return String(v || '').toLowerCase().startsWith('nfl') ? 'nfl' : String(v || '').toLowerCase().trim();
@@ -3231,7 +3326,7 @@ function saveSportTileHeights(next){
 
 function applySportTileHeight(){
   const heights = loadSportTileHeights();
-  const h = Number(heights[currentBreakType]) || 58;
+  const h = Number(heights[currentBreakType === 'nfl-pairs' ? 'nfl' : currentBreakType]) || 58;
   document.documentElement.style.setProperty('--team-height', `${h}px`);
 }
 
@@ -3693,6 +3788,13 @@ const BREAK_TYPES = {
     },
     divisions:NFL_DIVISIONS
   },
+  'nfl-pairs': {
+    label:'PAIRS',
+    mode:'pairs',
+    divisionCols:4,
+    conferences:['AFC','NFC'],
+    divisions:NFL_DIVISIONS
+  },
   nba: {
     label:'NBA',
     mode:'teams',
@@ -3876,7 +3978,7 @@ let boardState = {};
 /* =========================
    Board utilities
 ========================= */
-function allEntriesForCurrentSport(){
+function vtBaseAllEntries(){
   const cfg = BREAK_TYPES[currentBreakType];
   if (cfg.mode === 'divisions'){
     const entries = [];
@@ -3903,7 +4005,7 @@ function allEntriesForCurrentSport(){
   return uniqueCodes(out);
 }
 
-function ensureBoardState(){
+function vtBaseEnsure(){
   const entries = allEntriesForCurrentSport();
   const next = {};
   entries.forEach(entry => {
@@ -3923,7 +4025,7 @@ function ensureBoardState(){
   });
 }
 
-function persistSoldState(){
+function vtBasePersist(){
   localStorage.setItem(LS.SOLD_STATE, JSON.stringify({
     sport: currentBreakType,
     boardState
@@ -3990,6 +4092,7 @@ function teamTile(teamObj, state, soldCode){
   buyer.textContent = buyerAbbrev(state?.buyer || '');
   el.appendChild(buyer);
 
+  vtDecorateTile(el, teamObj);
   return el;
 }
 function makeDivisionGroup(divMeta, side){
@@ -4273,7 +4376,7 @@ function buildSplitCustomBoard(){
   requestAnimationFrame(vtRefitCustomGrids);
 }
 
-function findActiveTeamByCode(code){
+function vtBaseFindTeam(code){
   const key = String(code || '').toUpperCase().trim();
   if (!key) return null;
 
@@ -4348,7 +4451,7 @@ function getBuyerForCode(code){
   return entry?.buyer || "";
 }
 
-function getAllActiveTeams(){
+function vtBaseAllTeams(){
   const cfg = BREAK_TYPES[currentBreakType];
   if (!cfg) return [];
 
@@ -4467,7 +4570,9 @@ function buildLayout(){
   const leftEl = document.getElementById("conferenceLeft");
   const rightEl = document.getElementById("conferenceRight");
 
-  if (cfg?.mode === 'custom'){
+  if (cfg?.mode === 'pairs'){
+    vtBuildPairsBoard();
+  } else if (cfg?.mode === 'custom'){
     document.documentElement.style.setProperty('--division-cols', String(Math.max(2, Math.min(8, Number(customLayout.cols) || 5))));
     buildSplitCustomBoard();
 } else if (splitTeamMode){
@@ -4575,7 +4680,7 @@ function sseUpdateBuyer(code, buyerName = ''){
   persistSoldState();
   buildLayout();
 }
-function resetSoldState(){
+function vtBaseReset(){
   Object.keys(boardState).forEach(code => {
     boardState[code].sold = false;
     boardState[code].buyer = '';
@@ -5010,6 +5115,7 @@ function renderBreakTypeButtons(){
 
 const buttons = [
   ['nfl', 'NFL TEAMS'],
+  ['nfl-pairs', 'PAIRS'],
   ['custom', 'CUSTOM']
 ];
 
@@ -5017,7 +5123,7 @@ const buttons = [
     const btn = document.createElement('button');
     btn.className = 'breaktype-btn' + (currentBreakType === type ? ' active' : '');
     btn.textContent = label;
-    btn.onclick = () => setBreakType(type);
+    btn.onclick = () => { setBreakType(type); if (type === 'nfl-pairs' && !vtPairs().length) vtOpenPairs(); };
     wrap.appendChild(btn);
   });
 }
@@ -5304,7 +5410,7 @@ function handleSSEEvent(data){
 if (currentBreakType === 'nba-divisions' && code && !boardState[code]){
   code = NBA_TEAM_TO_DIVISION[code] || code;
 }
-    code = vtCustomCode(payload, code);
+    code = vtCustomCode(payload, code); code = vtSpecResolve(payload, code); code = vtPairResolve(payload, code);
     if (code) sseUpdateBuyer(code, payload.buyer || payload.buyerName || '');
     return;
   }
@@ -5326,8 +5432,9 @@ if (currentBreakType === 'nba-divisions' && code && !boardState[code]){
       const title = payload.title || payload.itemTitle || payload.listingTitle || payload.name || '';
       code = inferTeamCodeFromTitle(title, currentBreakType);
     }
-    code = vtCustomCode(payload, code);
+    code = vtCustomCode(payload, code); code = vtSpecResolve(payload, code); code = vtPairResolve(payload, code);
     if (!code || !boardState[code]) return;
+    if (vtPairDuplicate(payload, code)) return;
 
   const listingKey = payload.saleId || payload.id || payload.listingId || null;
     if (listingKey && code){
@@ -5352,7 +5459,7 @@ if (currentBreakType === 'nba-divisions' && code && !boardState[code]){
       const title = payload.title || payload.itemTitle || payload.listingTitle || '';
       code = inferTeamCodeFromTitle(title, currentBreakType);
     }
-    code = vtCustomCode(payload, code);
+    code = vtCustomCode(payload, code); code = vtSpecResolve(payload, code); code = vtPairResolve(payload, code);
     if (code) sseMarkUnsold(code);
   }
 }
@@ -5647,6 +5754,7 @@ function vtAfterLayout(){
   vtRenderPills();
   vtPlacePills();
   vtApplyTileBg();
+  vtBuildSpecSurfaces();
   vtRenderBuyerView();
   document.querySelectorAll('.vt-divhead').forEach(n => n.remove());
   if (currentBreakType !== 'nfl') return;
@@ -5771,6 +5879,7 @@ function vtRenderBuyerView(){
     const cell = document.createElement('div');
     cell.className = 'vt-bv-cell' + (st.sold ? ' sold' : '');
     if (team.image){ const im = document.createElement('img'); im.src = team.image; im.alt = code; im.onerror = () => im.remove(); cell.appendChild(im); }
+    else if (team.vtPair){ [team.vtPair.a, team.vtPair.b].forEach(c2 => { const t2 = vtNflTeam(c2); if (!t2) return; const im = document.createElement('img'); im.src = t2.image; im.alt = c2; im.style.cssText = 'width:30px;height:30px;object-fit:contain'; im.onerror = () => im.remove(); cell.appendChild(im); }); }
     const txt = document.createElement('div'); txt.className = 'vt-bv-txt';
     const tm = document.createElement('div'); tm.className = 'vt-bv-team'; tm.textContent = String(team.name || code);
     const by = document.createElement('div'); by.className = 'vt-bv-buyer';
@@ -5985,6 +6094,459 @@ window.addEventListener('resize', () => { if (vtSlMode() === 'detached') vtApply
   };
   bar.addEventListener('pointerup', fin); bar.addEventListener('pointercancel', fin);
 })();
+
+
+/* =========================================================================
+   VETTASTIC round 8 (2026-12-22): Specialty spots (1-8) and PAIRS layout
+========================================================================= */
+const VT_R8 = {
+  SPEC_ON: 'vettastic.specOn', SPEC_COUNT: 'vettastic.specCount', SPEC_NAMES: 'vettastic.specNames',
+  SPEC_IMG: 'vettastic.specImg', SPEC_DEF: 'vettastic.specImgDef', SPEC_STASH: 'vettastic.specStash',
+  PAIRS: 'vettastic.pairs'
+};
+function vtEsc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function vtNorm(s){ return ' ' + String(s || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim() + ' '; }
+
+/* ---------- specialty spots ---------- */
+let vtSpecStash = (function(){ try{ const o = JSON.parse(vtGet(VT_R8.SPEC_STASH, '{}')); return (o && typeof o === 'object') ? o : {}; }catch(_){ return {}; } })();
+function vtSpecOn(){ return currentBreakType === 'nfl' && vtGet(VT_R8.SPEC_ON, '0') === '1'; }
+function vtSpecCount(){ const n = parseInt(vtGet(VT_R8.SPEC_COUNT, '2'), 10); return Number.isFinite(n) ? Math.max(1, Math.min(8, n)) : 2; }
+function vtSpecNames(){
+  let a = []; try{ a = JSON.parse(vtGet(VT_R8.SPEC_NAMES, '[]')); }catch(_){}
+  if (!Array.isArray(a)) a = [];
+  return Array.from({ length: 8 }, (_, i) => String(a[i] || '').trim() || ('SPECIALTY ' + (i + 1)));
+}
+function vtSpecImg(i){ return vtGet(VT_R8.SPEC_IMG + i, '') || vtGet(VT_R8.SPEC_DEF, ''); }
+function vtSpecEntries(){
+  if (!vtSpecOn()) return [];
+  const names = vtSpecNames(), n = vtSpecCount();
+  return Array.from({ length: n }, (_, i) => ({ code: 'SPEC' + (i + 1), name: names[i], image: '', vtSpec: i + 1 }));
+}
+function vtIsSpecCode(c){ return /^SPEC[1-8]$/.test(String(c || '')); }
+
+/* ---------- pairs ---------- */
+function vtNflTeamList(){
+  const out = [];
+  ['AFC', 'NFC'].forEach(conf => Object.values(NFL_DIVISIONS[conf]).forEach(arr => arr.forEach(t => out.push(t))));
+  return out;
+}
+function vtNflTeam(code){ const k = String(code || '').toUpperCase(); return vtNflTeamList().find(t => String(t.code).toUpperCase() === k) || null; }
+function vtPairDefaultName(p){ return String(p.a) + ' + ' + String(p.b); }
+function vtPairs(){
+  let a = []; try{ a = JSON.parse(vtGet(VT_R8.PAIRS, '[]')); }catch(_){}
+  if (!Array.isArray(a)) return [];
+  const seen = new Set(), out = [];
+  a.forEach(p => {
+    if (!p || out.length >= 16) return;
+    const x = String(p.a || '').toUpperCase(), y = String(p.b || '').toUpperCase();
+    if (!x || !y || x === y || seen.has(x) || seen.has(y) || !vtNflTeam(x) || !vtNflTeam(y)) return;
+    seen.add(x); seen.add(y);
+    out.push({ a: x, b: y, name: String(p.name || '').trim() || vtPairDefaultName({ a: x, b: y }) });
+  });
+  return out;
+}
+function vtPairEntries(){
+  return vtPairs().map((p, i) => ({ code: 'P' + (i + 1), name: p.name, image: '', vtPair: { a: p.a, b: p.b, i: i + 1 } }));
+}
+
+/* ---------- hooks on the data model ---------- */
+function allEntriesForCurrentSport(){
+  if (currentBreakType === 'nfl-pairs') return vtPairEntries();
+  const base = vtBaseAllEntries();
+  return currentBreakType === 'nfl' ? base.concat(vtSpecEntries()) : base;
+}
+function findActiveTeamByCode(code){
+  const k = String(code || '').toUpperCase().trim();
+  if (currentBreakType === 'nfl-pairs'){ return vtPairEntries().find(e => e.code === k) || { code: k, name: k, image: '' }; }
+  if (currentBreakType === 'nfl' && vtIsSpecCode(k)){ const e = vtSpecEntries().find(x => x.code === k); if (e) return e; }
+  return vtBaseFindTeam(code);
+}
+function getAllActiveTeams(){
+  if (currentBreakType === 'nfl-pairs') return vtPairEntries();
+  const base = vtBaseAllTeams();
+  return currentBreakType === 'nfl' ? base.concat(vtSpecEntries()) : base;
+}
+function ensureBoardState(){
+  if (currentBreakType === 'nfl'){
+    Object.keys(boardState).forEach(c => { if (vtIsSpecCode(c)) vtSpecStash[c] = { sold: !!boardState[c].sold, buyer: boardState[c].buyer || '' }; });
+    if (vtSpecOn()){
+      vtSpecEntries().forEach(e => { if (!boardState[e.code] && vtSpecStash[e.code]) boardState[e.code] = Object.assign({}, vtSpecStash[e.code]); });
+    }
+  }
+  vtBaseEnsure();
+}
+function persistSoldState(){
+  if (currentBreakType === 'nfl'){
+    Object.keys(boardState).forEach(c => { if (vtIsSpecCode(c)) vtSpecStash[c] = { sold: !!boardState[c].sold, buyer: boardState[c].buyer || '' }; });
+    vtSet(VT_R8.SPEC_STASH, JSON.stringify(vtSpecStash));
+  }
+  vtBasePersist();
+}
+function resetSoldState(){
+  vtBaseReset();
+  vtSpecStash = {};
+  vtSet(VT_R8.SPEC_STASH, '{}');
+}
+
+/* ---------- tile decoration (board, sold list, buyer view all go through teamTile) ---------- */
+function vtDecorateTile(el, teamObj){
+  if (!teamObj) return;
+  if (teamObj.vtSpec){
+    el.classList.add('vt-spec');
+    const img = vtSpecImg(teamObj.vtSpec);
+    const bg = document.createElement('div'); bg.className = 'vt-spec-bg';
+    if (img) bg.style.backgroundImage = 'url("' + img + '")';
+    else bg.style.background = 'linear-gradient(135deg,#1d2f7a,#436DEA 45%,#D74F2D)';
+    el.insertBefore(bg, el.firstChild);
+    const fb = el.querySelector('.fallback-code'); if (fb) fb.textContent = teamObj.name;
+  } else if (teamObj.vtPair){
+    el.classList.add('vt-pair');
+    el.querySelectorAll('img, .fallback-code').forEach(n => n.remove());
+    const A = vtNflTeam(teamObj.vtPair.a), B = vtNflTeam(teamObj.vtPair.b);
+    const num = document.createElement('div'); num.className = 'vt-pair-num'; num.textContent = String(teamObj.vtPair.i);
+    const logos = document.createElement('div'); logos.className = 'vt-pair-logos';
+    [A, B].forEach((t, k) => {
+      if (k === 1){ const p = document.createElement('i'); p.textContent = '+'; logos.appendChild(p); }
+      const im = document.createElement('img'); im.src = t ? t.image : ''; im.alt = t ? t.code : '';
+      im.onerror = () => { im.style.visibility = 'hidden'; };
+      logos.appendChild(im);
+    });
+    const nm = document.createElement('div'); nm.className = 'vt-pair-name'; nm.textContent = teamObj.name;
+    el.insertBefore(nm, el.firstChild); el.insertBefore(logos, el.firstChild); el.insertBefore(num, el.firstChild);
+    const bgd = document.createElement('div'); bgd.className = 'vt-pair-bg';
+    [A, B].forEach(t => { const sp = document.createElement('span'); if (t) sp.style.backgroundImage = 'url("' + t.image + '")'; bgd.appendChild(sp); });
+    el.insertBefore(bgd, el.firstChild);
+  }
+}
+
+/* ---------- board surfaces ---------- */
+function vtEnsureTickRow(){
+  let row = document.getElementById('vtTickRow'); if (row) return row;
+  const tk = document.getElementById('tickerBar'); if (!tk) return null;
+  row = document.createElement('div'); row.id = 'vtTickRow';
+  const L = document.createElement('div'); L.id = 'vtSpecL';
+  const R = document.createElement('div'); R.id = 'vtSpecR';
+  tk.parentNode.insertBefore(row, tk);
+  row.appendChild(L); row.appendChild(tk); row.appendChild(R);
+  return row;
+}
+function vtEnsureSpecCenter(){
+  let c = document.getElementById('vtSpecCenter'); if (c) return c;
+  const bar = document.querySelector('.control-bar.vt-center'); if (!bar) return null;
+  c = document.createElement('div'); c.id = 'vtSpecCenter'; bar.appendChild(c);
+  return c;
+}
+function vtSpecTile(e){
+  const st = boardState[e.code] || { sold: false, buyer: '' };
+  const t = teamTile(e, st, e.code);
+  t.onclick = () => toggleSoldNoModal(e.code);
+  return t;
+}
+function vtBuildSpecSurfaces(){
+  const body = document.body;
+  vtEnsureTickRow();
+  const L = document.getElementById('vtSpecL'), R = document.getElementById('vtSpecR'), C = vtEnsureSpecCenter();
+  [L, R, C].forEach(n => { if (n) n.innerHTML = ''; });
+  document.querySelectorAll('.vt-spec-grid').forEach(n => n.remove());
+  const sec = document.getElementById('teamsSection');
+  if (sec) sec.style.removeProperty('--team-height');
+  ['vt-spec-c', 'vt-spec-c1', 'vt-spec-t', 'vt-spec-g'].forEach(c => body.classList.remove(c));
+  const ents = vtSpecEntries();
+  const n = ents.length;
+  if (!n){ vtSpecSync(); return; }
+  const left = ents.slice(0, Math.ceil(n / 2)), right = ents.slice(Math.ceil(n / 2));
+  if (n <= 2){
+    body.classList.add('vt-spec-c'); if (n === 1) body.classList.add('vt-spec-c1');
+    ents.forEach(e => C.appendChild(vtSpecTile(e)));
+  } else if (n <= 4){
+    body.classList.add('vt-spec-t');
+    left.forEach(e => L.appendChild(vtSpecTile(e)));
+    right.forEach(e => R.appendChild(vtSpecTile(e)));
+    refreshTicker();
+  } else {
+    body.classList.add('vt-spec-g');
+    const h = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--team-height'), 10) || 65;
+    const rows = 5, gaps = 4 * 5, total = 4 * h + 3 * 5;
+    const nh = Math.floor((total - gaps) / rows);
+    if (sec) sec.style.setProperty('--team-height', nh + 'px');
+    [['conferenceLeft', left], ['conferenceRight', right]].forEach(([id, list]) => {
+      const host = document.getElementById(id); if (!host) return;
+      const g = document.createElement('div'); g.className = 'vt-spec-grid';
+      list.forEach(e => g.appendChild(vtSpecTile(e)));
+      host.appendChild(g);
+    });
+  }
+  vtSpecSync();
+}
+function vtSpecSync(){
+  const q = document.getElementById('vtSpecQuick');
+  if (q){ q.textContent = vtSpecOn() ? 'Spec: ON' : 'Spec: OFF'; q.classList.toggle('vt-spec-on', vtSpecOn()); }
+}
+function vtSpecChanged(){
+  ensureBoardState(); persistSoldState(); buildLayout();
+}
+function vtSpecQuickToggle(){
+  vtSet(VT_R8.SPEC_ON, vtGet(VT_R8.SPEC_ON, '0') === '1' ? '0' : '1');
+  vtSpecChanged();
+  const t = document.getElementById('vtSpecOnTog'); if (t) vtSpecModalSync();
+}
+
+/* pairs board */
+function vtBuildPairsBoard(){
+  const left = document.getElementById('conferenceLeft'), right = document.getElementById('conferenceRight');
+  left.innerHTML = ''; right.innerHTML = '';
+  const ents = vtPairEntries();
+  [[left, 'PAIRS 1 TO 8', 0], [right, 'PAIRS 9 TO 16', 8]].forEach(([host, title, off]) => {
+    const ttl = document.createElement('div'); ttl.className = 'conference-title'; ttl.textContent = title; host.appendChild(ttl);
+    const wrap = document.createElement('div'); wrap.className = 'vt-pair-division';
+    const grid = document.createElement('div'); grid.className = 'vt-pair-grid';
+    for (let k = 0; k < 8; k++){
+      const e = ents[off + k];
+      if (e){
+        const st = boardState[e.code] || { sold: false, buyer: '' };
+        const t = teamTile(e, st, e.code);
+        t.onclick = () => toggleSoldNoModal(e.code);
+        grid.appendChild(t);
+      } else {
+        const ph = document.createElement('div'); ph.className = 'vt-pair-empty'; ph.textContent = 'OPEN SLOT ' + (off + k + 1);
+        ph.onclick = () => vtOpenPairs();
+        grid.appendChild(ph);
+      }
+    }
+    wrap.appendChild(grid); host.appendChild(wrap);
+  });
+}
+
+/* ---------- sale automation ---------- */
+function vtPayloadTitle(payload){ return String((payload && (payload.title || payload.itemTitle || payload.listingTitle || payload.name)) || ''); }
+function vtSpecResolve(payload, code){
+  if (!vtSpecOn()) return code;
+  const n = vtSpecCount(), names = vtSpecNames();
+  const t = vtNorm(vtPayloadTitle(payload));
+  if (t.trim()){
+    const byName = names.slice(0, n).map((nm, i) => ({ k: vtNorm(nm), i })).filter(x => x.k.trim().length >= 3).sort((a, b) => b.k.length - a.k.length);
+    for (const x of byName){ if (t.indexOf(x.k) >= 0) return 'SPEC' + (x.i + 1); }
+    const m = /\sSPEC(?:IALTY)?\s*#?\s*([1-8])\s/.exec(t) || /\sSPEC(?:IALTY)?\s+(?:SPOT\s+)?([1-8])\s/.exec(t);
+    if (m && parseInt(m[1], 10) <= n) return 'SPEC' + m[1];
+  }
+  const c = /^CUSTOM_0*(\d+)$/.exec(String(code || ''));
+  if (c){ const k = parseInt(c[1], 10); if (k >= 1 && k <= n) return 'SPEC' + k; }
+  return code;
+}
+function vtPairOfTeam(team){
+  const k = String(team || '').toUpperCase(); if (!k) return '';
+  const ps = vtPairs();
+  for (let i = 0; i < ps.length; i++){ if (ps[i].a === k || ps[i].b === k) return 'P' + (i + 1); }
+  return '';
+}
+function vtPairResolve(payload, code){
+  if (currentBreakType !== 'nfl-pairs') return code;
+  const k = String(code || '').toUpperCase();
+  if (k && boardState[k]) return k;
+  const ps = vtPairs(); if (!ps.length) return '';
+  const title = vtPayloadTitle(payload);
+  const t = vtNorm(title);
+  if (t.trim()){
+    const byName = ps.map((p, i) => ({ k: vtNorm(p.name), i })).filter(x => x.k.trim().length >= 3).sort((a, b) => b.k.length - a.k.length);
+    for (const x of byName){ if (t.indexOf(x.k) >= 0) return 'P' + (x.i + 1); }
+    const m = /\sPAIR\s*#?\s*(\d{1,2})\s/.exec(t);
+    if (m && parseInt(m[1], 10) <= ps.length) return 'P' + parseInt(m[1], 10);
+  }
+  const c = /^CUSTOM_0*(\d+)$/.exec(k);
+  if (c && parseInt(c[1], 10) >= 1 && parseInt(c[1], 10) <= ps.length) return 'P' + parseInt(c[1], 10);
+  let hit = vtPairOfTeam(k); if (hit) return hit;
+  const inf = inferTeamCodeFromTitle(title, 'nfl');
+  hit = vtPairOfTeam(inf); if (hit) return hit;
+  return '';
+}
+/* a second sale landing on a pair that is already sold (the other team of the pair) never re-marks it */
+function vtPairDuplicate(payload, code){
+  if (currentBreakType !== 'nfl-pairs' || !code || !boardState[code] || !boardState[code].sold) return false;
+  const lk = payload.saleId || payload.id || payload.listingId || null;
+  if (lk && lastCodeByListingKey.get(String(lk)) === code) return false;
+  const have = safeBuyer(boardState[code].buyer || '');
+  const incoming = payload.buyer || payload.buyerName || '';
+  if ((!have || have === 'SOLD') && incoming && safeBuyer(incoming) !== 'SOLD') sseUpdateBuyer(code, incoming);
+  return true;
+}
+
+/* ---------- image helpers ---------- */
+function vtResizeImageFile(file, maxW, cb, fail){
+  const rd = new FileReader();
+  rd.onerror = () => fail('Could not read that file.');
+  rd.onload = () => {
+    const img = new Image();
+    img.onerror = () => fail('That file is not a readable image.');
+    img.onload = () => {
+      const sc = Math.min(1, maxW / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * sc)); c.height = Math.max(1, Math.round(img.height * sc));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let url = ''; try{ url = c.toDataURL('image/webp', 0.85); }catch(_){ url = String(rd.result); }
+      cb(url);
+    };
+    img.src = String(rd.result);
+  };
+  rd.readAsDataURL(file);
+}
+
+/* ---------- specialty modal ---------- */
+function vtEnsureSpecModal(){
+  if (document.getElementById('vtSpecMask')) return;
+  const m = document.createElement('div'); m.className = 'popup-mask'; m.id = 'vtSpecMask';
+  let rows = '';
+  for (let i = 1; i <= 8; i++){
+    rows += '<div class="vt-sp-row" id="vtSpRow' + i + '"><div class="vt-sp-num">' + i + '</div><div>' +
+      '<div class="vt-sp-ctl"><input type="text" id="vtSpName' + i + '" maxlength="28" placeholder="Spot name" autocomplete="off" spellcheck="false" /><div class="vt-sp-thumb" id="vtSpThumb' + i + '"></div></div>' +
+      '<div class="vt-sp-ctl" style="margin-top:4px"><input type="file" accept="image/*" id="vtSpFile' + i + '" /><button type="button" class="vt-sp-mini" id="vtSpClr' + i + '">Clear</button></div>' +
+      '</div></div>';
+  }
+  m.innerHTML = '<div class="popup vt-spec-pop"><h2>Specialty spots</h2>' +
+    '<div class="vt-note">Extra spots on the board. Name each one exactly like the Whatnot listing so sales mark automatically ("Specialty 1" and "Spot 1" also work). 1 to 2 spots sit under the stat boxes, 3 to 4 flank the ticker, 5 to 8 add a row.</div>' +
+    '<div class="vt-g2"><div><label>Specialty spots</label><button type="button" class="vt-tog" id="vtSpecOnTog">OFF</button></div>' +
+    '<div><label>How many (1 to 8)</label><input id="vtSpecCountIn" type="range" min="1" max="8" step="1" /><div id="vtSpecCountLbl" style="margin-top:6px;font-size:14px;font-weight:900;">2</div></div></div>' +
+    '<label>Default background image (used by any spot without its own)</label>' +
+    '<div class="vt-sp-ctl"><input type="file" accept="image/*" id="vtSpecDefFile" /><div class="vt-sp-thumb" id="vtSpecDefThumb"></div><button type="button" class="vt-sp-mini" id="vtSpecDefClr">Clear</button></div>' +
+    '<div class="vt-note" id="vtSpecNote"></div>' +
+    '<div class="vt-g2" id="vtSpecRows">' + rows + '</div>' +
+    '<div class="popup-actions"><button type="button" onclick="vtSpecApply()">Apply</button><button type="button" onclick="closePopup(\'vtSpecMask\')">Close</button></div></div>';
+  document.body.appendChild(m);
+  const note = t => { const n = document.getElementById('vtSpecNote'); if (n) n.textContent = t; };
+  document.getElementById('vtSpecOnTog').addEventListener('click', () => { vtSet(VT_R8.SPEC_ON, vtGet(VT_R8.SPEC_ON, '0') === '1' ? '0' : '1'); vtSpecChanged(); vtSpecModalSync(); });
+  document.getElementById('vtSpecCountIn').addEventListener('input', e => {
+    vtSet(VT_R8.SPEC_COUNT, e.target.value); document.getElementById('vtSpecCountLbl').textContent = e.target.value; vtSpecModalRows();
+    if (vtSpecOn()) vtSpecChanged();
+  });
+  const bind = (fileId, key, thumbId, clrId) => {
+    document.getElementById(fileId).addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      vtResizeImageFile(f, 360, url => {
+        try{ localStorage.setItem(key, url); note('Saved: ' + f.name); }catch(_){ note('Image too large to store here. Try a smaller file.'); }
+        e.target.value = ''; vtSpecModalSync(); if (vtSpecOn()) vtSpecChanged();
+      }, msg => note(msg));
+    });
+    document.getElementById(clrId).addEventListener('click', () => {
+      try{ localStorage.removeItem(key); }catch(_){} vtSpecModalSync(); if (vtSpecOn()) vtSpecChanged();
+    });
+  };
+  bind('vtSpecDefFile', VT_R8.SPEC_DEF, 'vtSpecDefThumb', 'vtSpecDefClr');
+  for (let i = 1; i <= 8; i++) bind('vtSpFile' + i, VT_R8.SPEC_IMG + i, 'vtSpThumb' + i, 'vtSpClr' + i);
+}
+function vtSpecModalRows(){
+  const n = parseInt(document.getElementById('vtSpecCountIn').value, 10) || 2;
+  for (let i = 1; i <= 8; i++){ const r = document.getElementById('vtSpRow' + i); if (r) r.style.display = i <= n ? '' : 'none'; }
+}
+function vtSpecModalSync(){
+  const on = vtGet(VT_R8.SPEC_ON, '0') === '1';
+  const t = document.getElementById('vtSpecOnTog'); if (!t) return;
+  t.textContent = on ? 'ON' : 'OFF'; t.classList.toggle('on', on);
+  const names = vtSpecNames();
+  for (let i = 1; i <= 8; i++){
+    const th = document.getElementById('vtSpThumb' + i);
+    const own = vtGet(VT_R8.SPEC_IMG + i, ''), img = own || vtGet(VT_R8.SPEC_DEF, '');
+    if (th){ th.style.backgroundImage = img ? 'url("' + img + '")' : 'none'; th.title = own ? 'Own image' : (img ? 'Default image' : 'No image'); th.style.opacity = own || !img ? '1' : '.55'; }
+  }
+  const dt = document.getElementById('vtSpecDefThumb'), d = vtGet(VT_R8.SPEC_DEF, '');
+  if (dt) dt.style.backgroundImage = d ? 'url("' + d + '")' : 'none';
+  vtSpecModalRows();
+  const note = document.getElementById('vtSpecNote');
+  if (note && !note.textContent) note.textContent = 'Faded thumbnails use the default image. Images are shrunk to fit and saved in this browser source.';
+  return names;
+}
+function vtOpenSpec(){
+  vtEnsureSpecModal();
+  const names = vtSpecNames();
+  for (let i = 1; i <= 8; i++) document.getElementById('vtSpName' + i).value = (vtGet(VT_R8.SPEC_NAMES, '[]').indexOf('"') >= 0 ? names[i - 1] : names[i - 1]);
+  const c = document.getElementById('vtSpecCountIn'); c.value = String(vtSpecCount());
+  document.getElementById('vtSpecCountLbl').textContent = c.value;
+  document.getElementById('vtSpecNote').textContent = '';
+  vtSpecModalSync();
+  openPopup('vtSpecMask');
+}
+function vtSpecApply(){
+  const arr = [];
+  for (let i = 1; i <= 8; i++){
+    const v = String(document.getElementById('vtSpName' + i).value || '').trim();
+    arr.push(v === ('SPECIALTY ' + i) ? '' : v);
+  }
+  vtSet(VT_R8.SPEC_NAMES, JSON.stringify(arr));
+  vtSpecChanged();
+  closePopup('vtSpecMask');
+}
+
+/* ---------- pairs modal ---------- */
+let vtPairDraft = [], vtPairSel = '', vtPairBase = '';
+function vtPairStruct(arr){ return JSON.stringify(arr.map(p => [p.a, p.b])); }
+function vtEnsurePairsModal(){
+  if (document.getElementById('vtPairsMask')) return;
+  const m = document.createElement('div'); m.className = 'popup-mask'; m.id = 'vtPairsMask';
+  m.innerHTML = '<div class="popup vt-pairs-pop"><h2>Build your pairs</h2>' +
+    '<div class="vt-note">Tap a team, then tap the team to pair it with. Name each pair exactly as you list it on Whatnot. When Whatnot\'s randomizer lands on either team, that pair is marked sold.</div>' +
+    '<div class="vt-pr-count" id="vtPrCount"></div><div class="vt-pr-warn" id="vtPrWarn"></div>' +
+    '<div class="vt-pr-chips" id="vtPrChips"></div>' +
+    '<div class="vt-pr-list" id="vtPrList"></div>' +
+    '<div class="popup-actions"><button type="button" onclick="vtPairsAuto()">Auto pair rest</button><button type="button" onclick="vtPairsClear()">Clear all</button><button type="button" onclick="vtPairsApply()">Apply</button><button type="button" onclick="closePopup(\'vtPairsMask\')">Cancel</button></div></div>';
+  document.body.appendChild(m);
+}
+function vtPairsRender(){
+  const used = {}; vtPairDraft.forEach((p, i) => { used[p.a] = i + 1; used[p.b] = i + 1; });
+  const chips = document.getElementById('vtPrChips'); chips.innerHTML = '';
+  vtNflTeamList().forEach(t => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'vt-pr-chip' + (used[t.code] ? ' paired' : '') + (vtPairSel === t.code ? ' sel' : '');
+    b.innerHTML = '<img src="' + vtEsc(t.image) + '" alt="" onerror="this.style.visibility=\'hidden\'" /><span>' + vtEsc(t.code) + '</span>' + (used[t.code] ? '<span class="pn">' + used[t.code] + '</span>' : '');
+    b.onclick = () => {
+      if (used[t.code]) return;
+      if (!vtPairSel){ vtPairSel = t.code; }
+      else if (vtPairSel === t.code){ vtPairSel = ''; }
+      else if (vtPairDraft.length < 16){ vtPairDraft.push({ a: vtPairSel, b: t.code, name: '' }); vtPairSel = ''; }
+      vtPairsRender();
+    };
+    chips.appendChild(b);
+  });
+  const list = document.getElementById('vtPrList'); list.innerHTML = '';
+  vtPairDraft.forEach((p, i) => {
+    const r = document.createElement('div'); r.className = 'vt-pr-row';
+    const A = vtNflTeam(p.a), B = vtNflTeam(p.b);
+    r.innerHTML = '<span class="pn">' + (i + 1) + '</span><img src="' + vtEsc(A ? A.image : '') + '" alt="" /><img src="' + vtEsc(B ? B.image : '') + '" alt="" />';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 30; inp.value = p.name || ''; inp.placeholder = vtPairDefaultName(p);
+    inp.autocomplete = 'off'; inp.spellcheck = false; inp.addEventListener('input', () => { p.name = inp.value; });
+    const u = document.createElement('button'); u.type = 'button'; u.className = 'vt-sp-mini'; u.textContent = 'Unpair';
+    u.onclick = () => { vtPairDraft.splice(i, 1); vtPairsRender(); };
+    r.appendChild(inp); r.appendChild(u); list.appendChild(r);
+  });
+  const free = 32 - vtPairDraft.length * 2 - (vtPairSel ? 1 : 0);
+  document.getElementById('vtPrCount').textContent = 'Pairs: ' + vtPairDraft.length + ' of 16     Teams left: ' + (32 - vtPairDraft.length * 2) + (vtPairSel ? '     Picked: ' + vtPairSel : '');
+  const soldN = Object.keys(boardState).filter(c => boardState[c].sold).length;
+  const w = document.getElementById('vtPrWarn');
+  w.textContent = (currentBreakType === 'nfl-pairs' && soldN && vtPairBase) ? 'Sold pairs exist. Changing who is paired clears the sold state. Renaming does not.' : '';
+}
+function vtOpenPairs(){
+  vtEnsurePairsModal();
+  vtPairDraft = vtPairs().map(p => ({ a: p.a, b: p.b, name: p.name === vtPairDefaultName(p) ? '' : p.name }));
+  vtPairBase = vtPairStruct(vtPairDraft); vtPairSel = '';
+  vtPairsRender();
+  openPopup('vtPairsMask');
+}
+function vtPairsAuto(){
+  const used = new Set(); vtPairDraft.forEach(p => { used.add(p.a); used.add(p.b); });
+  if (vtPairSel) used.add(vtPairSel);
+  const free = vtNflTeamList().map(t => t.code).filter(c => !used.has(c));
+  for (let i = free.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); const x = free[i]; free[i] = free[j]; free[j] = x; }
+  while (free.length >= 2 && vtPairDraft.length < 16){ vtPairDraft.push({ a: free.pop(), b: free.pop(), name: '' }); }
+  vtPairsRender();
+}
+function vtPairsClear(){ vtPairDraft = []; vtPairSel = ''; vtPairsRender(); }
+function vtPairsApply(){
+  const clean = vtPairDraft.map(p => ({ a: p.a, b: p.b, name: String(p.name || '').trim() || vtPairDefaultName(p) }));
+  const changed = vtPairStruct(clean) !== vtPairBase;
+  vtSet(VT_R8.PAIRS, JSON.stringify(clean));
+  if (currentBreakType === 'nfl-pairs'){
+    if (changed){ vtBaseReset(); }
+    ensureBoardState(); persistSoldState(); buildLayout();
+  }
+  closePopup('vtPairsMask');
+}
 
 /* =========================
    Init
