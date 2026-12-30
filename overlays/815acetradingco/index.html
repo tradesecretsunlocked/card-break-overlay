@@ -1389,7 +1389,7 @@ const SCORES_BRIDGE_BASE = "https://tsu-scores-bridge.onrender.com";
 function getScoresChannel(){ return "sports"; }
 
 // Build stamp, logged on load so there is never any doubt which file OBS actually has open.
-const TSU_BUILD = "815 Ace Trading Co draft r7 2026-12-30";
+const TSU_BUILD = "815 Ace Trading Co draft r8 2026-12-30";
 console.log("%c[TSU] " + TSU_BUILD, "background:#0b2f5c;color:#8ec5ff;padding:2px 6px;border-radius:3px");
 
 const CHANNELS = (() => {
@@ -1509,7 +1509,7 @@ const CHANNELS = (() => {
   /* =========================
      Promo bar — single branded promo.png background + editable rotating text
   ========================== */
-  const PROMO_BG = bannerImg('promo.png');          // one branded background for every side
+  const PROMO_BG = bannerImg('815-banner-bg.png');  // default promo banner, seller can override
   const PROMO_DEFAULT_LINES = [
     "FOLLOW @815ACETRADINGCO_",
     "NEXT BREAK STARTS SOON"
@@ -1549,13 +1549,13 @@ const CHANNELS = (() => {
     const cam = document.getElementById('camFrame');
     if (!cam) return;
     const own = (dataUrl != null) ? dataUrl : LS.get('camBg', '');
-    const v = own || LOGO_PATH;
+    const v = own || bannerImg('815-ace-trading-bg.png');
     const shade = Math.min(90, Math.max(0, parseInt(LS.get('camShade','0'),10) || 0)) / 100;
     const posY = Math.min(150, Math.max(-150, parseInt(LS.get('camPosY','0'),10) || 0));
     if (v){
       const veil = `linear-gradient(rgba(0,0,0,${shade}), rgba(0,0,0,${shade}))`;
       cam.style.backgroundImage = `${veil}, url('${v}')`;
-      cam.style.backgroundSize = `100% 100%, ${own ? 'cover' : 'auto 92%'}`;
+      cam.style.backgroundSize = '100% 100%, cover';
       cam.style.backgroundRepeat = 'no-repeat, no-repeat';
       cam.style.backgroundPosition = `center, center calc(50% + ${posY}px)`;
     } else {
@@ -3486,7 +3486,7 @@ if (BRIDGE_URL) {
     const camFile    = document.getElementById('camFile');
     const camPreview = document.getElementById('camPreview');
     function refreshCamPreview(){
-      const v = LS.get('camBg', '');
+      const v = LS.get('camBg', '') || bannerImg('815-ace-trading-bg.png');
       camPreview.style.backgroundImage = v ? `url('${v}')` : '';
     }
     document.getElementById('camBgBtn').addEventListener('click', () => {
